@@ -5,8 +5,7 @@ le DB Producer déjà en place (section 5.1).
 
 Contrairement à gps-simulator, ce service ne publie JAMAIS dans Kafka
 directement : il se contente de modifier orders.status. C'est le trigger
-PostgreSQL (010_create_orders_outbox_trigger.sql) qui écrit dans
-outbox_events, et db-producer qui s'occupe de la publication.
+PostgreSQL (003_triggers.sql) qui écrit dans outbox_events, et db-producer qui s'occupe de la publication.
 """
 
 import logging
@@ -57,7 +56,7 @@ class SimulatedOrder:
 
 
 def create_order(cur, profile_type: str) -> int:
-    """Insère une nouvelle commande CREATED. Déclenche trg_orders_insert_outbox."""
+    """Insère une nouvelle commande CREATED. Déclenche trg_orders_outbox."""
     pickup_lat = round(random.uniform(*LAT_RANGE), 6)
     pickup_lon = round(random.uniform(*LON_RANGE), 6)
     delivery_lat = round(random.uniform(*LAT_RANGE), 6)
@@ -79,7 +78,7 @@ def create_order(cur, profile_type: str) -> int:
 def advance_order(cur, order: SimulatedOrder) -> None:
     """
     Fait avancer une commande au statut suivant. Déclenche
-    trg_orders_update_outbox (via la clause WHEN sur le changement de status).
+    trg_orders_outbox (via la clause WHEN sur le changement de status).
     """
     next_status = STATUS_SEQUENCE[order.status_index + 1]
 
@@ -104,7 +103,7 @@ def advance_order(cur, order: SimulatedOrder) -> None:
 
 
 def cancel_order(cur, order: SimulatedOrder) -> None:
-    """Annule une commande (profil 'cancelled'). Déclenche trg_orders_update_outbox."""
+    """Annule une commande (profil 'cancelled'). Déclenche trg_orders_outbox."""
     cur.execute(
         "UPDATE orders SET status = 'CANCELLED', updated_at = now() WHERE order_id = %s",
         (order.order_id,),

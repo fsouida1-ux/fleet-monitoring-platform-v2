@@ -6,7 +6,7 @@ PostgreSQL : il vérifie que la contrainte UNIQUE(event_id) sur
 processed_events, combinée à la transaction unique de la section 6.3,
 empêche réellement un doublon en base — pas seulement en théorie.
 
-Prérequis : le conteneur delivery-postgres doit tourner
+Prérequis : le service PostgreSQL du projet Docker Compose doit tourner
 (docker compose up postgres), et driver_id=1 doit exister (seed du Jour 1).
 
 Lancer : pytest tests/integration/test_gps_idempotency.py -v

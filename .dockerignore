@@ -1,0 +1,28 @@
+# Git metadata
+.git
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python generated files
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.egg-info/
+
+# Test caches
+.pytest_cache/
+**/.pytest_cache/
+
+# Local Docker configuration
+docker-compose.override.yml
+
+# Documentation and tests
+docs/
+tests/

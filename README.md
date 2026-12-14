@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. La tâche S1.02 stabilise le socle existant, sans introduire encore CDC, ClickHouse ou Superset. Voir le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; la livraison S1.05 est en cours. Le CDC, ClickHouse et Superset ne sont pas encore introduits. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -65,8 +65,8 @@ Prérequis : Docker + Docker Compose installés (Docker Desktop en mode Linux so
 Documentation : [S1.03 — Database migrations](docs/sprint-1/S1.03-db-migrations.md)
 
 ```powershell
-git clone https://github.com/fsouida1-ux/Real-Time-Delivery-and-Fleet-Monitoring-Plateform.git
-cd Real-Time-Delivery-and-Fleet-Monitoring-Plateform
+git clone https://github.com/fsouida1-ux/fleet-monitoring-platform-v2.git
+cd fleet-monitoring-platform-v2
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Ajuster les valeurs et le mot de passe avant le démarrage.
 docker compose config --quiet
@@ -88,7 +88,9 @@ Accès une fois démarré :
 
 ```
 racine-du-projet/
-├── infrastructure/postgres/          # SQL numéroté (001_ à 011_+), exécuté à l'init du conteneur
+├── .github/workflows/ci.yml           # GitHub Actions : non-régression
+├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
+├── infrastructure/postgres/          # SQL 001 à 012 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -104,41 +106,37 @@ racine-du-projet/
 │   └── metrics-aggregator/           # Boucle 30s : agrégations + scans périodiques (DRIVER_INACTIVE, DELIVERY_DELAY)
 ├── tests/
 │   ├── conftest.py                   # Rend les modules des services importables depuis les tests
-│   ├── unit/                         # pytest — validation.py, cleaning.py (fonctions pures, sans dépendance externe)
-│   ├── integration/                  # pytest — idempotence GPS avec une vraie base PostgreSQL
+│   ├── unit/                         # pytest — logique Python et mocks, sans services externes
+│   ├── integration/                  # pytest et SQL — PostgreSQL, Outbox, migration
 │   ├── manual/                       # Scripts à exécuter à la main (test_duplicate.py, crash test batch, etc.)
 ├── docs/
 │   ├── architecture.md               # Diagramme d'architecture (Mermaid)
-│   ├── sprint-1/S1.02-docker-config.md
-│   └── dashboard-screenshot.png
+│   ├── sprint-1/                    # Rapports S1.01 à S1.05 et bilan
+│   └── dashboard-screenshot.png.png
 ├── docker-compose.yml
 └── .env.example                      # Variables d'environnement attendues (copier en .env)
 ```
 
-## Tests
+## Tests et intégration continue
 
-Depuis la racine, dans PowerShell :
+Depuis la racine, dans PowerShell, avec Python 3.11 (3.11.9 validé) et Docker Desktop démarré :
 
 ```powershell
-python -m venv .venv
+# Créer le venv seulement s'il n'existe pas.
+if (-not (Test-Path .venv)) { python -m venv .venv }
 .\.venv\Scripts\Activate.ps1
-python -m pip install -c shared/python/requirements.lock setuptools wheel packaging
-python -m pip install --no-build-isolation -c shared/python/requirements.lock -e "./shared/python[dev]" -r shared/python/requirements-dev.lock -r services/db-producer/requirements.txt
+python -m pip install -r shared/python/requirements.lock -r shared/python/requirements-dev.lock
+python -m pip install --no-build-isolation --no-deps -e shared/python
 python -m pip check
 python -m pytest tests/unit -q
+& ./scripts/test-postgres-ci.ps1
 ```
 
-- **Tests unitaires :** 77 réussis à la clôture technique de S1.02 (validation, nettoyage, configuration et arrêt coopératif).
-- **Intégration GPS :** sur une base de test initialisée, renseigner les variables PostgreSQL correspondant à cette base, puis lancer `python -m pytest tests/integration/test_gps_idempotency.py -v`. Ne pas utiliser une base contenant des données à conserver.
-- **Tests SQL :** sur le PostgreSQL de test initialisé, depuis PowerShell, adapter le projet Compose et les identifiants à l'environnement de test :
+Vérifier les codes de sortie et arrêter en cas d'échec. Le script crée un projet Compose jetable, attend PostgreSQL, exécute les tests SQL et pytest d'intégration puis vérifie la migration d'une fixture V1. Il nettoie uniquement le projet de test. Port 15435 par défaut ; option `-PostgresPort 15436` en cas de conflit. Il ne requiert pas la base historique, ni Kafka, ni un `.env` réel.
 
-```powershell
-Get-Content tests/integration/test_outbox_initialization.sql -Raw -Encoding UTF8 | docker compose exec -T postgres psql -U admin -d delivery -v ON_ERROR_STOP=1
-```
+Le workflow `.github/workflows/ci.yml` lance les mêmes contrôles sur Ubuntu 24.04 à chaque push et lors des pull requests vers `main`. Résultat du 14/12/2026 : **199 tests unitaires + 6 tests d'intégration réussis**, 10 assertions Outbox et contrôles de migration verts sur Windows et Linux. [Premier run GitHub Actions](https://github.com/fsouida1-ux/fleet-monitoring-platform-v2/actions/runs/49382367018), 54 s.
 
-- **Tests manuels :** scripts dans `tests/manual/` pour les scénarios de démonstration.
-
-Les résultats détaillés et les limites sont dans le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
+Les résultats se consultent dans Actions > CI > MVP regression tests ; ouvrir l'étape concernée pour lire ses logs. Voir [S1.05 — CI et tests](docs/sprint-1/S1.05-ci-tests.md) pour les commandes CLI, la reproduction et les limites. Un smoke test manuel isolé du 14/12/2026 a également validé le démarrage nominal de la stack finale, les flux commandes et GPS (58 événements commandes traités, 155 positions GPS), les agrégations et un lag nul au relevé. Le smoke test, les scénarios de rejeu Kafka et le crash V1 restent distincts de la CI ; voir les rapports du sprint pour les limites et les projets de test isolés.
 
 ## Preuve de robustesse — test de crash
 
@@ -155,7 +153,7 @@ La contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events` et l’
 
 ## Dashboard
 
-![Dashboard Metabase](docs/dashboard-screenshot.png)
+![Dashboard Metabase](docs/dashboard-screenshot.png.png)
 
 5 KPI (Total Orders, Delivered Orders, Active Drivers, Delayed Deliveries, Total Alerts), répartition des commandes par statut, répartition des alertes par type (temps réel vs. scans périodiques), activité par livreur, et temps moyen de livraison — tous calculés depuis des vues SQL dédiées (`reporting/views/`), jamais depuis les tables internes directement.
 
@@ -164,7 +162,7 @@ La contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events` et l’
 - **Configuration Metabase non versionnée** : la connexion à la base, les questions et le dashboard vivent uniquement dans le store interne de Metabase (persistant via le volume Docker `metabase-data`). Si ce volume est perdu, la configuration doit être recréée manuellement via l'UI — ce n'est pas reproductible par `docker compose up` seul.
 - **Pas d'optimisation de performance** : l'objectif du MVP est la compréhension de l'architecture, pas le débit (cf. section 1.2 du cahier des charges).
 - **Un seul producer/consumer par service** : pas de scaling horizontal démontré (voir Extensions ci-dessous).
-- **Tests d'intégration limités** : seule l'idempotence GPS est couverte automatiquement ; le crash test lui-même (kill -9 réel) reste manuel.
+- **Tests d'intégration limités** : idempotence GPS, quarantaine JSONB, Outbox et migrations sont automatisés ; la CI ne démarre pas Kafka et le crash test réel V1 reste manuel.
 
 ## Extensions possibles
 

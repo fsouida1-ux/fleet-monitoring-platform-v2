@@ -1,70 +1,126 @@
 """
-Configuration partagée, chargée depuis les variables d'environnement (.env).
+Configuration partagée des services Python.
 
-Pourquoi ce module existe :
-Plusieurs services (db-producer, gps-producer, ...) ont besoin des mêmes
-informations de connexion (Postgres, Kafka). Centraliser leur lecture ici
-évite que chaque service réinvente sa propre logique de parsing, avec le
-risque de divergence (ex: un nom de variable différent d'un service à l'autre).
+Les variables d'environnement sont prioritaires sur le fichier .env.
+Les paramètres sont validés avant leur utilisation par les services.
 """
 
+import math
 import os
+from urllib.parse import quote
 
 from dotenv import load_dotenv
 
-# Charge le fichier .env s'il existe (no-op si les variables sont déjà
-# injectées autrement, par exemple via docker-compose `environment:`).
-load_dotenv()
+
+load_dotenv(override=False)
+
+
+class ConfigurationError(ValueError):
+    """Configuration absente ou invalide."""
+
+
+def _get_required(name: str) -> str:
+    """Retourne une variable obligatoire et non vide."""
+    value = os.getenv(name)
+
+    if value is None or not value.strip():
+        raise ConfigurationError(
+            f"{name} must be defined and non-empty"
+        )
+
+    return value
+
+
+def _get_positive_int(name: str, default: int) -> int:
+    """Retourne un entier strictement positif."""
+    raw_value = os.getenv(name, str(default))
+
+    try:
+        value = int(raw_value)
+    except ValueError:
+        raise ConfigurationError(
+            f"{name} must be a positive integer"
+        ) from None
+
+    if value <= 0:
+        raise ConfigurationError(
+            f"{name} must be a positive integer"
+        )
+
+    return value
+
+
+def _get_positive_float(name: str, default: float) -> float:
+    """Retourne un nombre fini et strictement positif."""
+    raw_value = os.getenv(name, str(default))
+
+    try:
+        value = float(raw_value)
+    except ValueError:
+        raise ConfigurationError(
+            f"{name} must be a finite positive number"
+        ) from None
+
+    if not math.isfinite(value) or value <= 0:
+        raise ConfigurationError(
+            f"{name} must be a finite positive number"
+        )
+
+    return value
 
 
 def get_postgres_dsn() -> str:
-    """
-    Construit la chaîne de connexion PostgreSQL (DSN) à partir des variables
-    d'environnement.
+    """Construit une URI de connexion PostgreSQL valide."""
+    user = quote(_get_required("POSTGRES_USER"), safe="")
+    password = quote(_get_required("POSTGRES_PASSWORD"), safe="")
+    db = quote(_get_required("POSTGRES_DB"), safe="")
 
-    Un DSN (Data Source Name) est simplement l'URL de connexion qu'attend
-    psycopg2, au format : postgresql://user:password@host:port/dbname
-    """
-    user = os.environ["POSTGRES_USER"]
-    password = os.environ["POSTGRES_PASSWORD"]
-    db = os.environ["POSTGRES_DB"]
-    # En dehors de Docker (tests locaux), on retombe sur localhost.
-    host = os.getenv("POSTGRES_HOST", "localhost")
-    port = os.getenv("POSTGRES_PORT", "5432")
+    host = os.getenv("POSTGRES_HOST", "localhost").strip()
+
+    if not host:
+        raise ConfigurationError(
+            "POSTGRES_HOST must be non-empty"
+        )
+
+    port = _get_positive_int("POSTGRES_PORT", 5432)
+
+    if port > 65535:
+        raise ConfigurationError(
+            "POSTGRES_PORT must be between 1 and 65535"
+        )
+
+    # IPv6 addresses must be enclosed in brackets in a URI.
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+
     return f"postgresql://{user}:{password}@{host}:{port}/{db}"
 
 
 def get_kafka_bootstrap_servers() -> str:
-    """
-    Retourne l'adresse du broker Kafka.
-
-    Attention : à l'intérieur de Docker Compose, cette valeur doit être
-    kafka:19092 (le listener interne). En local (hors conteneur), ce sera
-    localhost:9092 (le listener externe défini au Jour 1).
-    """
-    return os.environ["KAFKA_BOOTSTRAP_SERVERS"]
+    """Retourne les adresses des brokers Kafka."""
+    return _get_required("KAFKA_BOOTSTRAP_SERVERS").strip()
 
 
 def get_speed_threshold_kmh() -> float:
-    """
-    Retourne le seuil de vitesse (km/h) au-delà duquel un événement GPS
-    déclenche une alerte ANOMALOUS_SPEED (section 6.1 / 7.1 du cahier des
-    charges).
-
-    Valeur par défaut de secours (120) alignée sur .env (annexe 15.3), au
-    cas où la variable ne serait pas définie dans l'environnement.
-    """
-    return float(os.getenv("GPS_SPEED_THRESHOLD_KMH", "120"))
+    """Seuil de vitesse déclenchant une alerte ANOMALOUS_SPEED."""
+    return _get_positive_float("GPS_SPEED_THRESHOLD_KMH", 120.0)
 
 
 def get_driver_inactive_minutes() -> int:
-    """Seuil d'inactivité (en minutes) avant de considérer un livreur inactif.
-    Lu depuis DRIVER_INACTIVE_MINUTES, défaut 5 si absent du .env."""
-    return int(os.getenv("DRIVER_INACTIVE_MINUTES", "5"))
+    """Seuil d'inactivité d'un livreur, en minutes."""
+    return _get_positive_int("DRIVER_INACTIVE_MINUTES", 5)
 
 
 def get_delivery_delay_minutes() -> int:
-    """Seuil (en minutes) au-delà duquel une commande bloquée en DELIVERING
-    déclenche une alerte DELIVERY_DELAY. Lu depuis DELIVERY_DELAY_MINUTES,
-    défaut 45 si absent du .env."""
-    return int(os.getenv("DELIVERY_DELAY_MINUTES", "45"))
+    """Seuil de retard d'une commande, en minutes."""
+    return _get_positive_int("DELIVERY_DELAY_MINUTES", 45)
+
+
+def get_metrics_interval_seconds() -> int:
+    """Intervalle d'agrégation des métriques, en secondes."""
+    return _get_positive_int("METRICS_INTERVAL_SECONDS", 30)
+
+
+def get_outbox_poll_interval_seconds() -> int:
+    """Intervalle de lecture de l'Outbox, en secondes."""
+    return _get_positive_int("OUTBOX_POLL_INTERVAL_SECONDS", 2)

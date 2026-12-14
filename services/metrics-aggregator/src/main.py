@@ -8,13 +8,17 @@ peuvent PAS être détectées au fil de l'eau (absence, délai).
 
 Section 7 du cahier des charges.
 """
-import time
 import json
 import logging
 from datetime import datetime, timedelta
 
 from db import get_connection
-from delivery_shared.config import get_driver_inactive_minutes, get_delivery_delay_minutes
+from delivery_shared.config import (
+    get_driver_inactive_minutes,
+    get_delivery_delay_minutes,
+    get_metrics_interval_seconds,
+)
+from delivery_shared.shutdown import ShutdownController
 
 logging.basicConfig(
     level=logging.INFO,
@@ -22,7 +26,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("metrics-aggregator")
 
-METRICS_INTERVAL_SECONDS = 30  # cohérent avec METRICS_INTERVAL_SECONDS du .env
 
 
 def compute_driver_metrics(cur, window_start, window_end):
@@ -160,39 +163,72 @@ def scan_delivery_delay(cur, delay_threshold_minutes):
 
     return len(delayed_orders)
 
-def run_cycle():
+def run_cycle(
+    interval_seconds: int,
+    inactive_threshold_minutes: int,
+    delay_threshold_minutes: int,
+):
     conn = get_connection()
+
     try:
         window_end = datetime.utcnow()
-        window_start = window_end - timedelta(seconds=METRICS_INTERVAL_SECONDS)
+        window_start = window_end - timedelta(
+            seconds=interval_seconds
+        )
 
         with conn.cursor() as cur:
-            logger.info("Cycle démarré — fenêtre %s → %s", window_start, window_end)
+            logger.info(
+                "Cycle démarré — fenêtre %s → %s",
+                window_start,
+                window_end,
+            )
+
             compute_driver_metrics(cur, window_start, window_end)
-            scan_driver_inactive(cur, get_driver_inactive_minutes())
+            scan_driver_inactive(cur, inactive_threshold_minutes)
+
             compute_delivery_metrics(cur, window_start, window_end)
-            scan_delivery_delay(cur, get_delivery_delay_minutes())
+            scan_delivery_delay(cur, delay_threshold_minutes)
 
         conn.commit()
         logger.info("Cycle terminé")
+
     except Exception:
         conn.rollback()
         raise
+
     finally:
         conn.close()
 
 
+
 def main():
-    logger.info("Metrics Aggregator démarré (intervalle = %ss)", METRICS_INTERVAL_SECONDS)
-    while True:
+    shutdown = ShutdownController()
+    shutdown.install()
+    interval_seconds = get_metrics_interval_seconds()
+    inactive_threshold_minutes = get_driver_inactive_minutes()
+    delay_threshold_minutes = get_delivery_delay_minutes()
+
+    logger.info(
+        "Metrics Aggregator démarré (intervalle = %ss)",
+        interval_seconds,
+    )
+
+    while not shutdown.is_requested():
         try:
-            run_cycle()
+            run_cycle(
+                interval_seconds,
+                inactive_threshold_minutes,
+                delay_threshold_minutes,
+            )
+
         except Exception:
-            # Un cycle qui échoue ne doit JAMAIS arrêter le service.
-            # On logue l'erreur complète et on continue — le prochain
-            # cycle réessaiera dans 30s.
-            logger.exception("Erreur pendant le cycle — on continue")
-        time.sleep(METRICS_INTERVAL_SECONDS)
+            logger.exception(
+                "Erreur pendant le cycle — on continue"
+            )
+
+        shutdown.wait(interval_seconds)
+
+    logger.info("Metrics Aggregator arrêté.")
 
 
 if __name__ == "__main__":

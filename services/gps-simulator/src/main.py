@@ -17,7 +17,6 @@ un travail de découpage de fichiers, pas de réécriture de logique.
 import json
 import logging
 import random
-import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -25,6 +24,7 @@ from datetime import datetime, timezone
 from kafka import KafkaProducer
 
 from delivery_shared.config import get_kafka_bootstrap_servers
+from delivery_shared.shutdown import ShutdownController
 
 logging.basicConfig(
     level=logging.INFO,
@@ -178,6 +178,8 @@ def publish_event(producer: KafkaProducer, event: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    shutdown = ShutdownController()
+    shutdown.install()
     logger.info("Démarrage du GPS Simulator...")
 
     producer = build_kafka_producer()
@@ -190,8 +192,11 @@ def main() -> None:
     )
 
     try:
-        while True:
+        while not shutdown.is_requested():
             for driver in drivers:
+                if shutdown.is_requested():
+                    break
+
                 if not driver.active:
                     continue
 
@@ -237,11 +242,11 @@ def main() -> None:
                     event["speed"],
                 )
 
-            time.sleep(TICK_SECONDS)
-    except KeyboardInterrupt:
-        logger.info("Arrêt demandé (Ctrl+C).")
+            shutdown.wait(TICK_SECONDS)
     finally:
-        producer.close()
+        logger.info("Arrêt du GPS Simulator...")
+        producer.close(timeout=10)
+        logger.info("GPS Simulator arrêté.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+# Preserve Unix line endings for shell scripts.
+*.sh text eol=lf
+
+# Preserve Unix line endings for Docker configuration.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+.gitattributes text eol=lf
+docker-compose.yml text eol=lf
+
+# Preserve Unix line endings for Python dependencies.
+requirements.txt text eol=lf
+*.lock text eol=lf
+pyproject.toml text eol=lf
+# Preserve Unix line endings for Python sources.
+*.py text eol=lf
+.env.example text eol=lf

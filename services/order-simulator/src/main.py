@@ -10,12 +10,13 @@ PostgreSQL (003_triggers.sql) qui écrit dans outbox_events, et db-producer qui 
 
 import logging
 import random
-import time
 from dataclasses import dataclass, field
 
 import psycopg2
 
 from delivery_shared.config import get_postgres_dsn
+
+from delivery_shared.shutdown import ShutdownController
 
 logging.basicConfig(
     level=logging.INFO,
@@ -126,6 +127,8 @@ def schedule_next_transition(order: SimulatedOrder) -> None:
 
 
 def main() -> None:
+    shutdown = ShutdownController()
+    shutdown.install()
     logger.info("Démarrage du Order Simulator...")
     conn = psycopg2.connect(get_postgres_dsn())
     conn.autocommit = True  # chaque INSERT/UPDATE est indépendant, pas de transaction longue ici
@@ -136,7 +139,7 @@ def main() -> None:
         with conn.cursor() as cur:
             logger.info("Connecté à PostgreSQL.")
 
-            while True:
+            while not shutdown.is_requested():
                 tick += 1
 
                 # Crée occasionnellement une nouvelle commande (~1 fois sur 2 ticks).
@@ -152,6 +155,9 @@ def main() -> None:
 
                 # Fait avancer les commandes actives dont c'est le tour.
                 for order in orders:
+                    if shutdown.is_requested():
+                        break
+
                     if order.finished:
                         continue
                     order.current_tick = tick
@@ -165,11 +171,11 @@ def main() -> None:
                         advance_order(cur, order)
                         schedule_next_transition(order)
 
-                time.sleep(TICK_SECONDS)
-    except KeyboardInterrupt:
-        logger.info("Arrêt demandé (Ctrl+C).")
+                shutdown.wait(TICK_SECONDS)
     finally:
+        logger.info("Arrêt du Order Simulator...")
         conn.close()
+        logger.info("Order Simulator arrêté.")
 
 
 if __name__ == "__main__":

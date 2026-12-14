@@ -1,0 +1,9 @@
+# Shared dependency constraints
+-c requirements.lock
+
+# Test dependencies
+pytest==9.2.0
+iniconfig==2.3.1
+pluggy==1.7.0
+Pygments==2.21.0
+colorama==0.4.6 ; sys_platform == "win32"

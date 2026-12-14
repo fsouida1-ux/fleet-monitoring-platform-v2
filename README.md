@@ -10,10 +10,14 @@ streaming de données production-representative (Transactional Outbox
 Pattern, consumer group Kafka avec commit manuel, séparation traitement
 temps réel / traitement par lot).
 
+## État du projet
+
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. La tâche S1.02 stabilise le socle existant, sans introduire encore CDC, ClickHouse ou Superset. Voir le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
+
 ## Ce que ce projet démontre
 
 - Un événement traverse tout le système de bout en bout : source → Kafka → traitement → PostgreSQL → dashboard.
-- **Le système survit à un crash du Consumer sans créer de doublons** (idempotence transactionnelle, validée par un test de crash dédié et un test d'intégration automatisé — voir plus bas).
+- **Le rejeu GPS testé après un crash du Consumer ne crée pas de doublons** (idempotence transactionnelle, validée par un test de crash dédié et un test d'intégration automatisé — voir plus bas).
 - **Le traitement temps réel (par événement) est séparé du traitement analytique (par lot)** : les règles qui détectent une absence ou un dépassement de délai (livreur inactif, retard de livraison) ne peuvent pas se déclencher au passage d'un événement — elles sont donc évaluées par un scan périodique, pas dans le flux Kafka.
 
 ## Architecture
@@ -23,11 +27,13 @@ Schéma complet dans [`docs/architecture.md`](docs/architecture.md).
 En résumé :
 
 ```
-Sources (PostgreSQL + GPS Simulator)
-    → outbox_events → db-producer → Kafka (orders-events, gps-events)
-    → processing-consumer (validation → dédup → cleaning → règle rapide → commit manuel)
+Order Simulator → PostgreSQL (orders + trigger Outbox)
+    → outbox_events → db-producer → Kafka (orders-events)
+GPS Simulator → Kafka (gps-events)
+    → processing-consumer (validation → dédup → cleaning → traitement)
     → PostgreSQL (driver_positions, alerts, processed_events)
-    → metrics-aggregator (agrégations + scans périodiques toutes les 30s)
+    → commit manuel des offsets après traitement
+PostgreSQL → metrics-aggregator (intervalle configurable, 30 s par défaut)
     → SQL Views → Metabase
 ```
 
@@ -36,25 +42,32 @@ Sources (PostgreSQL + GPS Simulator)
 | Composant | Technologie |
 |---|---|
 | Message broker | Apache Kafka 3.8.0 (mode KRaft, sans Zookeeper) |
-| Base de données | PostgreSQL 16 (Alpine) |
-| Langage des services | Python (`kafka-python`, `psycopg2`) |
+| Base de données | PostgreSQL 16.15-alpine |
+| Langage des services | Python 3.11.18 (Docker), kafka-python 3.0.13, psycopg2-binary 2.9.13, python-dotenv 1.2.4 |
 | Orchestration | Docker Compose (volumes nommés pour la persistance) |
 | UI Kafka | Kafbat v1.1.0 |
 | Dashboard BI | Metabase v0.51.4 |
-| Tests | pytest (unitaires + intégration) |
+| Tests | pytest 9.2.0 (unitaires + intégration) |
 
 ## Lancer le projet
 
-Prérequis : Docker + Docker Compose installés.
+Prérequis : Docker + Docker Compose installés (Docker Desktop en mode Linux sous Windows). Pour les tests locaux : Python 3.11. La matrice de compatibilité et les dépendances verrouillées sont documentées dans le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
 
 ```powershell
 git clone https://github.com/fsouida1-ux/Real-Time-Delivery-and-Fleet-Monitoring-Plateform.git
 cd Real-Time-Delivery-and-Fleet-Monitoring-Plateform
-copy .env.example .env   # ajuster les valeurs si besoin
-docker compose up --build
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Ajuster les valeurs et le mot de passe avant le démarrage.
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
 ```
 
-Aucune intervention manuelle nécessaire après cette commande : tables PostgreSQL, topics Kafka, et tous les services démarrent automatiquement (topics créés via un service `kafka-init` dédié).
+Sur des volumes neufs, PostgreSQL initialise les tables et `kafka-init` crée ou vérifie les topics. Les services Python concernés attendent les healthchecks et la réussite de `kafka-init`. Les ports publiés sont liés à `127.0.0.1`. Les ports et seuils sont configurables dans `.env` (non versionné).
+
+**Attention aux installations V1 existantes :** les scripts SQL init ne migrent pas une base déjà initialisée. Les anciens journaux Kafka sous `/tmp/kafka-logs` ne sont pas transférés automatiquement vers `/var/lib/kafka/data`. Sauvegarder et préparer la migration avant toute recréation des anciens conteneurs. Ne pas utiliser `docker compose down -v` sur des données à conserver.
+
+Pour arrêter sans supprimer les données : `docker compose stop`. Pour consulter les logs : `docker compose logs --tail 50`.
 
 Accès une fois démarré :
 - **Kafbat** (observation Kafka) : http://localhost:8080
@@ -63,11 +76,15 @@ Accès une fois démarré :
 ## Structure du repo
 
 ```
-delivery-platform/
+racine-du-projet/
 ├── infrastructure/postgres/          # SQL numéroté (001_ à 011_+), exécuté à l'init du conteneur
+├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
-├── shared/python/delivery_shared/    # Package Python partagé, installable en editable (pip install -e)
-│   └── config.py                     # Lecture centralisée des variables d'environnement
+├── shared/python/                    # Package partagé et dépendances verrouillées
+│   ├── delivery_shared/              # config.py et shutdown.py
+│   ├── pyproject.toml
+│   ├── requirements.lock
+│   └── requirements-dev.lock
 ├── services/
 │   ├── db-producer/                  # Poll outbox_events → publie sur orders-events
 │   ├── gps-simulator/                # Génère les positions GPS + publie sur gps-events (Producer intégré)
@@ -81,24 +98,36 @@ delivery-platform/
 │   ├── manual/                       # Scripts à exécuter à la main (test_duplicate.py, crash test batch, etc.)
 ├── docs/
 │   ├── architecture.md               # Diagramme d'architecture (Mermaid)
+│   ├── sprint-1/S1.02-docker-config.md
 │   └── dashboard-screenshot.png
 ├── docker-compose.yml
-├── pyproject.toml                    # Config du package delivery_shared
 └── .env.example                      # Variables d'environnement attendues (copier en .env)
 ```
 
 ## Tests
 
+Depuis la racine, dans PowerShell :
+
 ```powershell
-cd shared\python
-pip install -e ".[dev]"
-cd ..\..
-pytest tests/unit tests/integration -v
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -c shared/python/requirements.lock setuptools wheel packaging
+python -m pip install --no-build-isolation -c shared/python/requirements.lock -e "./shared/python[dev]" -r shared/python/requirements-dev.lock -r services/db-producer/requirements.txt
+python -m pip check
+python -m pytest tests/unit -q
 ```
 
-- **`tests/unit/`** — 12 tests, aucune dépendance externe : chaque règle de validation (section 6.2 du cahier des charges) et chaque transformation de `cleaning.py`.
-- **`tests/integration/`** — nécessite `docker compose up postgres` : republie deux fois le même `event_id` et vérifie automatiquement qu'aucune ligne dupliquée n'est créée, en base réelle.
-- **`tests/manual/`** — scripts sans assertions, à lancer à la main pendant le développement (publier un événement anormal, un lot pour le crash test, etc.).
+- **Tests unitaires :** 77 réussis à la clôture technique de S1.02 (validation, nettoyage, configuration et arrêt coopératif).
+- **Intégration GPS :** sur une base de test initialisée, renseigner les variables PostgreSQL correspondant à cette base, puis lancer `python -m pytest tests/integration/test_gps_idempotency.py -v`. Ne pas utiliser une base contenant des données à conserver.
+- **Tests SQL :** sur le PostgreSQL de test initialisé, depuis PowerShell, adapter le projet Compose et les identifiants à l'environnement de test :
+
+```powershell
+Get-Content tests/integration/test_outbox_initialization.sql -Raw -Encoding UTF8 | docker compose exec -T postgres psql -U admin -d delivery -v ON_ERROR_STOP=1
+```
+
+- **Tests manuels :** scripts dans `tests/manual/` pour les scénarios de démonstration.
+
+Les résultats détaillés et les limites sont dans le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
 
 ## Preuve de robustesse — test de crash
 
@@ -111,7 +140,7 @@ Protocole exécuté (section 13 du cahier des charges technique) :
 
 **Résultat :** les événements non committés ont été rejoués par Kafka depuis le dernier offset committé, et **zéro doublon** créé — ni dans `processed_events` (contrainte `UNIQUE(event_id)`), ni dans `driver_positions`. 60/60 événements traités au total.
 
-C'est la contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events`, combinée à la vérification et l'écriture métier dans **la même transaction PostgreSQL**, qui rend ce résultat garanti et pas seulement observé par chance. Ce scénario est désormais aussi couvert par un test automatisé (`tests/integration/`).
+La contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events` et l’écriture métier dans **la même transaction PostgreSQL** protègent contre les doublons pour les événements GPS valides rejoués avec le même identifiant. Le test automatisé couvre l’idempotence en base ; le crash réel reste un test manuel V1. Cela ne constitue pas une garantie exactly-once de bout en bout.
 
 ## Dashboard
 
@@ -128,7 +157,7 @@ C'est la contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events`, 
 
 ## Extensions possibles
 
-Non implémentées dans ce MVP, mais prévues par la spécification (section 12) :
+Pistes du MVP ; le périmètre et l’ordre des travaux V2 sont définis par le cahier des charges V2.4 :
 
 - **Outbox Pattern complet** : gestion des échecs de publication, retry avec backoff, purge périodique des lignes `published = true`.
 - **Routing API / OSRM** : enrichissement des événements GPS avec distance restante et ETA, en appel asynchrone/best-effort pour ne jamais bloquer le pipeline.

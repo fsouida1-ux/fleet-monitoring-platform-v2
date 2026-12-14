@@ -12,13 +12,18 @@ Boucle :
 
 import json
 import logging
-import time
 
 import psycopg2
 import psycopg2.extras
 from kafka import KafkaProducer
 
-from delivery_shared.config import get_kafka_bootstrap_servers, get_postgres_dsn
+from delivery_shared.shutdown import ShutdownController
+
+from delivery_shared.config import (
+    get_kafka_bootstrap_servers,
+    get_postgres_dsn,
+    get_outbox_poll_interval_seconds,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -27,7 +32,6 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 TOPIC = "orders-events"
-POLL_INTERVAL_SECONDS = 2
 
 # Requête au coeur du polling : on s'appuie sur l'index partiel
 # idx_outbox_events_unpublished créé au Jour 1 (002_indexes.sql), qui ne
@@ -64,7 +68,11 @@ def build_kafka_producer() -> KafkaProducer:
     )
 
 
-def poll_and_publish(conn, producer: KafkaProducer) -> int:
+def poll_and_publish(
+    conn,
+    producer: KafkaProducer,
+    shutdown: ShutdownController,
+) -> int:
     """
     Exécute un cycle de polling complet. Retourne le nombre d'événements publiés.
     """
@@ -75,6 +83,9 @@ def poll_and_publish(conn, producer: KafkaProducer) -> int:
         rows = cur.fetchall()
 
         for row in rows:
+            if shutdown.is_requested():
+                break
+
             # Le payload publié sur Kafka. On y intègre event_type et
             # aggregate_id (= order_id) en plus du contenu déjà présent
             # dans la colonne JSONB payload, pour que le message soit
@@ -123,24 +134,40 @@ def poll_and_publish(conn, producer: KafkaProducer) -> int:
 
 
 def main() -> None:
+    shutdown = ShutdownController()
+    shutdown.install()
     logger.info("Démarrage du DB Producer...")
 
+    poll_interval_seconds = get_outbox_poll_interval_seconds()
+
     conn = psycopg2.connect(get_postgres_dsn())
-    producer = build_kafka_producer()
-
-    logger.info("Connecté à Postgres et Kafka. Début du polling (intervalle=%ss).", POLL_INTERVAL_SECONDS)
-
     try:
-        while True:
-            count = poll_and_publish(conn, producer)
-            if count:
-                logger.info("Cycle terminé : %s événement(s) publié(s).", count)
-            time.sleep(POLL_INTERVAL_SECONDS)
-    except KeyboardInterrupt:
-        logger.info("Arrêt demandé (Ctrl+C).")
+        producer = build_kafka_producer()
+
+        try:
+            logger.info(
+                "Connecté à Postgres et Kafka. Début du polling (intervalle=%ss).",
+                poll_interval_seconds,
+            )
+
+            while not shutdown.is_requested():
+                count = poll_and_publish(conn, producer, shutdown)
+
+                if count:
+                    logger.info(
+                        "Cycle terminé : %s événement(s) publié(s).",
+                        count,
+                    )
+
+                shutdown.wait(poll_interval_seconds)
+        finally:
+            logger.info("Arrêt du DB Producer...")
+            producer.close(timeout=10)
     finally:
-        producer.close()
         conn.close()
+
+    logger.info("DB Producer arrêté.")
+
 
 
 if __name__ == "__main__":

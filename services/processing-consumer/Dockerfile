@@ -1,15 +1,26 @@
-FROM python:3.11-slim
+FROM python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 WORKDIR /app
 
-# Même pattern que metrics-aggregator : le package partagé est installé
-# séparément du requirements.txt du service, pour bénéficier du cache
-# Docker (cette couche ne rebuild pas si seul le code du service change).
 COPY shared/python /shared/python
-RUN pip install --no-cache-dir -e /shared/python
 
+# Install pinned build dependencies.
+RUN pip install --no-cache-dir \
+    -c /shared/python/requirements.lock \
+    setuptools wheel packaging
+
+# Install the shared package.
+RUN pip install --no-cache-dir \
+    --no-build-isolation \
+    -c /shared/python/requirements.lock \
+    -e /shared/python
+
+# Install service dependencies.
 COPY services/processing-consumer/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir \
+    -c /shared/python/requirements.lock \
+    -r requirements.txt \
+    && pip check
 
 COPY services/processing-consumer/src /app/src
 

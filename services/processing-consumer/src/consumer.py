@@ -28,6 +28,8 @@ from delivery_shared.config import (
 from validation import validate_gps_event
 from cleaning import clean_gps_event
 
+from delivery_shared.shutdown import ShutdownController
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,7 @@ def build_consumer() -> KafkaConsumer:
         bootstrap_servers=get_kafka_bootstrap_servers(),
         group_id=CONSUMER_GROUP,
         enable_auto_commit=False,
+        consumer_timeout_ms=1000,
         auto_offset_reset="earliest",
         value_deserializer=lambda v: json.loads(v.decode("utf-8")),
     )
@@ -179,29 +182,37 @@ def process_message(conn, topic: str, event: dict) -> bool:
 
 
 def main():
+    shutdown = ShutdownController()
+    shutdown.install()
     consumer = build_consumer()
-    conn = psycopg2.connect(get_postgres_dsn())
-
-    logger.info("Processing Consumer démarré, écoute sur '%s' et '%s'...", GPS_TOPIC, ORDERS_TOPIC)
 
     try:
-        for message in consumer:
-            event = message.value
-            # DEBUG plutôt que INFO : utile en investigation ponctuelle,
-            # mais trop verbeux pour tourner en continu sur un flux GPS
-            # haute fréquence (section 4 du cahier des charges).
-            logger.debug("Message reçu [%s]: %s", message.topic, event)
+        conn = psycopg2.connect(get_postgres_dsn())
+        try:
+            logger.info("Processing Consumer démarré, écoute sur '%s' et '%s'...", GPS_TOPIC, ORDERS_TOPIC)
 
-            success = process_message(conn, message.topic, event)
+            while not shutdown.is_requested():
+                for message in consumer:
+                    if shutdown.is_requested():
+                        break
 
-            if success:
-                consumer.commit()
-                logger.info("Offset committé (%s, event_id=%s)", message.topic, event.get("event_id"))
-    except KeyboardInterrupt:
-        logger.info("Arrêt demandé (Ctrl+C).")
+                    event = message.value
+                    # DEBUG plutôt que INFO : utile en investigation ponctuelle,
+                    # mais trop verbeux pour tourner en continu sur un flux GPS
+                    # haute fréquence (section 4 du cahier des charges).
+                    logger.debug("Message reçu [%s]: %s", message.topic, event)
+
+                    success = process_message(conn, message.topic, event)
+
+                    if success:
+                        consumer.commit()
+                        logger.info("Offset committé (%s, event_id=%s)", message.topic, event.get("event_id"))
+        finally:
+            conn.close()
     finally:
-        consumer.close()
-        conn.close()
+        logger.info("Arrêt du Processing Consumer...")
+        consumer.close(autocommit=False)
+        logger.info("Processing Consumer arrêté.")
 
 
 if __name__ == "__main__":

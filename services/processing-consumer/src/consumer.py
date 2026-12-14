@@ -25,7 +25,7 @@ from delivery_shared.config import (
     get_kafka_bootstrap_servers,
     get_speed_threshold_kmh,
 )
-from validation import validate_gps_event
+from validation import validate_gps_event, validate_order_event, valid_event_id
 from cleaning import clean_gps_event
 
 from delivery_shared.shutdown import ShutdownController
@@ -53,22 +53,43 @@ def build_consumer() -> KafkaConsumer:
     )
 
 
-def process_gps_event(conn, event: dict) -> bool:
-    """Pipeline complet pour un événement GPS (section 6.1). Inchangé."""
-    is_valid, reason = validate_gps_event(event)
+def _quarantine_payload(event: object) -> str:
+    """Sérialise un rejet pour JSONB, sans perdre les valeurs non représentables.
 
+    Pour NaN/Inf, NUL ou Unicode invalide, conserver le JSON resérialisé
+    comme une chaîne JSONB plutôt que modifier les valeurs du message.
+    """
+    try:
+        payload = json.dumps(event, allow_nan=False, ensure_ascii=False)
+        payload.encode("utf-8")
+        if "\\u0000" not in payload:
+            return payload
+    except (ValueError, UnicodeEncodeError):
+        pass
+    return json.dumps(json.dumps(event, ensure_ascii=True))
+
+
+def _reject_event(conn, topic: str, event: object, reason: str) -> bool:
+    event_id = valid_event_id(event)
+    logger.warning("Événement invalide [%s, id=%r]: %s", topic, event_id, reason)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO invalid_events (event_id, topic, raw_payload, reason)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (event_id, topic, _quarantine_payload(event), reason),
+        )
+    # Une exception SQL remonte au consumer ; aucun succès ni commit Kafka.
+    conn.commit()
+    return True
+
+
+def process_gps_event(conn, event: object) -> bool:
+    """Valide, déduplique et écrit un événement GPS V1."""
+    is_valid, reason = validate_gps_event(event)
     if not is_valid:
-        logger.warning("Événement GPS invalide rejeté: %s (%s)", event.get("event_id"), reason)
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                INSERT INTO invalid_events (event_id, topic, raw_payload, reason)
-                VALUES (%s, %s, %s, %s)
-                """,
-                (event.get("event_id"), GPS_TOPIC, json.dumps(event), reason),
-            )
-        conn.commit()
-        return True
+        return _reject_event(conn, GPS_TOPIC, event, reason)
 
     event_id = event["event_id"]
     cleaned = clean_gps_event(event)
@@ -129,21 +150,13 @@ def process_gps_event(conn, event: dict) -> bool:
     return True
 
 
-def process_order_event(conn, event: dict) -> bool:
-    """
-    Traitement d'un événement orders-events.
+def process_order_event(conn, event: object) -> bool:
+    """Valide le message V1 puis déduplique ; orders reste la source de vérité."""
+    is_valid, reason = validate_order_event(event)
+    if not is_valid:
+        return _reject_event(conn, ORDERS_TOPIC, event, reason)
 
-    Volontairement minimal : orders reste la seule source de vérité, déjà
-    à jour via le trigger PostgreSQL au moment où ce message est publié.
-    On se contente de prouver que le pipeline consomme et déduplique
-    correctement — pas de réécriture ni de revalidation du statut, ce qui
-    créerait une double source de vérité (anti-pattern).
-    """
-    event_id = event.get("event_id")
-
-    if not event_id:
-        logger.error("Événement orders-events malformé (event_id manquant), ignoré: %s", event)
-        return True
+    event_id = event["event_id"]
 
     with conn.cursor() as cur:
         cur.execute(
@@ -170,7 +183,7 @@ def process_order_event(conn, event: dict) -> bool:
     return True
 
 
-def process_message(conn, topic: str, event: dict) -> bool:
+def process_message(conn, topic: str, event: object) -> bool:
     """Dispatch selon le topic Kafka — métadonnée fiable, pas déduite du contenu."""
     if topic == GPS_TOPIC:
         return process_gps_event(conn, event)
@@ -206,7 +219,7 @@ def main():
 
                     if success:
                         consumer.commit()
-                        logger.info("Offset committé (%s, event_id=%s)", message.topic, event.get("event_id"))
+                        logger.info("Offset committé (%s, event_id=%s)", message.topic, valid_event_id(event))
         finally:
             conn.close()
     finally:

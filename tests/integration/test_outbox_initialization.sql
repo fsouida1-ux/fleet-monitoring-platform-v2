@@ -1,4 +1,3 @@
-
 -- ============================================================
 -- S1.01 - PostgreSQL Outbox integration tests
 -- Run against a fresh, isolated test database only.
@@ -75,9 +74,9 @@ BEGIN
         SELECT 1
         FROM outbox_events
         WHERE payload->>'event_type'
-                  IS DISTINCT FROM event_type
+                  IS DISTINCT FROM type
            OR payload->>'order_id'
-                  IS DISTINCT FROM aggregate_id::text
+                  IS DISTINCT FROM aggregateid
            OR NULLIF(payload->>'timestamp', '') IS NULL
     ) THEN
         RAISE EXCEPTION 'FAIL: inconsistent event payload';
@@ -92,13 +91,13 @@ BEGIN
 
     SELECT COUNT(*) INTO v_count
     FROM outbox_events
-    WHERE aggregate_id = v_order_id;
+    WHERE aggregateid = v_order_id::text;
 
     IF v_count <> 1 OR NOT EXISTS (
         SELECT 1
         FROM outbox_events
-        WHERE aggregate_id = v_order_id
-          AND event_type = 'ORDER_CREATED'
+        WHERE aggregateid = v_order_id::text
+          AND type = 'ORDER_CREATED'
     ) THEN
         RAISE EXCEPTION 'FAIL: order creation event';
     END IF;
@@ -112,13 +111,13 @@ BEGIN
 
     SELECT COUNT(*) INTO v_count
     FROM outbox_events
-    WHERE aggregate_id = v_order_id;
+    WHERE aggregateid = v_order_id::text;
 
     IF v_count <> 2 OR NOT EXISTS (
         SELECT 1
         FROM outbox_events
-        WHERE aggregate_id = v_order_id
-          AND event_type = 'ORDER_ACCEPTED'
+        WHERE aggregateid = v_order_id::text
+          AND type = 'ORDER_ACCEPTED'
     ) THEN
         RAISE EXCEPTION 'FAIL: status change event';
     END IF;
@@ -132,7 +131,7 @@ BEGIN
 
     SELECT COUNT(*) INTO v_count
     FROM outbox_events
-    WHERE aggregate_id = v_order_id;
+    WHERE aggregateid = v_order_id::text;
 
     IF v_count <> 2 THEN
         RAISE EXCEPTION 'FAIL: unexpected Outbox event';
@@ -145,7 +144,7 @@ $$;
 -- Test 9: force an Outbox write failure.
 ALTER TABLE outbox_events
 ADD CONSTRAINT test_outbox_failure
-CHECK (event_type <> 'ORDER_CREATED') NOT VALID;
+CHECK (type <> 'ORDER_CREATED') NOT VALID;
 
 DO $$
 DECLARE

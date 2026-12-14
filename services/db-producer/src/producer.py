@@ -39,10 +39,10 @@ TOPIC = "orders-events"
 # n'est pas nécessaire ici (un seul producer pour le MVP), mais on le
 # mentionne comme piste si on scale à plusieurs instances plus tard.
 SELECT_UNPUBLISHED_SQL = """
-    SELECT id, aggregate_id, event_type, payload
+    SELECT id, aggregateid, type, payload
     FROM outbox_events
     WHERE published = false
-    ORDER BY id
+    ORDER BY created_at, id
     LIMIT 100;
 """
 
@@ -63,6 +63,7 @@ def build_kafka_producer() -> KafkaProducer:
     """
     return KafkaProducer(
         bootstrap_servers=get_kafka_bootstrap_servers(),
+        acks="all",
         value_serializer=lambda v: json.dumps(v).encode("utf-8"),
         key_serializer=lambda k: str(k).encode("utf-8"),
     )
@@ -86,16 +87,9 @@ def poll_and_publish(
             if shutdown.is_requested():
                 break
 
-            # Le payload publié sur Kafka. On y intègre event_type et
-            # aggregate_id (= order_id) en plus du contenu déjà présent
-            # dans la colonne JSONB payload, pour que le message soit
-            # auto-suffisant (le consumer n'a pas besoin de retourner en DB
-            # pour savoir de quel type d'événement il s'agit).
-            message = {
-                "event_type": row["event_type"],
-                "order_id": row["aggregate_id"],
-                **row["payload"],
-            }
+            # Le trigger et la migration garantissent un payload complet.
+            # Ne pas reconstruire l'identité ou modifier les types au rejeu.
+            message = row["payload"]
 
             try:
                 # .send() est asynchrone : il renvoie immédiatement un
@@ -104,7 +98,7 @@ def poll_and_publish(
                 # C'est cette confirmation qui nous autorise à marquer
                 # published = true juste après.
                 future = producer.send(
-                    TOPIC, key=row["aggregate_id"], value=message
+                    TOPIC, key=row["aggregateid"], value=message
                 )
                 future.get(timeout=10)
             except Exception:
@@ -114,20 +108,20 @@ def poll_and_publish(
                     "au prochain cycle.",
                     row["id"],
                 )
-                # On ne propage pas l'exception : un échec sur une ligne
-                # ne doit pas bloquer le traitement des suivantes.
-                continue
+                # Ne pas dépasser un événement non confirmé dans ce lot.
+                # Le cycle suivant reprend depuis les lignes non publiées.
+                break
 
             with conn.cursor() as update_cur:
-                update_cur.execute(MARK_PUBLISHED_SQL, (row["id"],))
+                update_cur.execute(MARK_PUBLISHED_SQL, (str(row["id"]),))
             conn.commit()
 
             published_count += 1
             logger.info(
                 "Publié: outbox_events.id=%s -> orders-events (key=%s, event_type=%s)",
                 row["id"],
-                row["aggregate_id"],
-                row["event_type"],
+                row["aggregateid"],
+                row["type"],
             )
 
     return published_count

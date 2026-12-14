@@ -53,6 +53,17 @@ PostgreSQL → metrics-aggregator (intervalle configurable, 30 s par défaut)
 
 Prérequis : Docker + Docker Compose installés (Docker Desktop en mode Linux sous Windows). Pour les tests locaux : Python 3.11. La matrice de compatibilité et les dépendances verrouillées sont documentées dans le [bilan S1.02](docs/sprint-1/S1.02-docker-config.md).
 
+### S1.03 — Database migrations and DB Producer
+
+- Migration des timestamps PostgreSQL vers TIMESTAMPTZ.
+- Migration de l'Outbox vers UUID et event_seq.
+- Préservation des données et des identifiants historiques.
+- Adaptation du DB Producer et conservation de l'identité au rejeu.
+- Sauvegarde et restauration vérifiées.
+- Validation Kafka : 14 messages, 13 événements uniques, lag nul.
+
+Documentation : [S1.03 — Database migrations](docs/sprint-1/S1.03-db-migrations.md)
+
 ```powershell
 git clone https://github.com/fsouida1-ux/Real-Time-Delivery-and-Fleet-Monitoring-Plateform.git
 cd Real-Time-Delivery-and-Fleet-Monitoring-Plateform

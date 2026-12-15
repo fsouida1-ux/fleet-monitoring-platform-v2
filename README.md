@@ -96,7 +96,7 @@ Accès une fois démarré :
 racine-du-projet/
 ├── .github/workflows/ci.yml           # GitHub Actions : non-régression
 ├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
-├── infrastructure/postgres/          # SQL 001 à 015 ; init et migration
+├── infrastructure/postgres/          # SQL 001 à 016 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -195,3 +195,14 @@ Kafka 3.8.0 ; les producteurs actifs utilisent une configuration idempotente
 partagée. Voir [S3.01](docs/sprint-3/S3.01-kafka-client-qualification.md) pour
 les preuves, les paramètres et les limites. Rejouer le test isolé manuellement :
 `./scripts/test-s301-qualification.ps1` depuis PowerShell.
+
+
+### Gestion des erreurs et DLQ (S3.02)
+
+Les rejets permanents Kafka sont routés vers une DLQ par topic et groupe ;
+les pannes d'infrastructure ne valident pas l'offset source. GPS_JUMP reste
+en quarantaine métier. Sur un volume PostgreSQL existant, appliquer la
+migration 016 après 015 avec les services arrêtés et une sauvegarde vérifiée.
+Voir [S3.02](docs/sprint-3/S3.02-error-handling-dlq.md) pour les paramètres,
+la trace durable, les limites et le runbook. Test réel isolé :
+`./scripts/test-s302-smoke.ps1`.

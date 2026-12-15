@@ -2,6 +2,7 @@
 import importlib
 import json
 from types import SimpleNamespace
+from delivery_shared.retry_policy import PermanentEventError, InfrastructureUnavailable, RetrySettings
 from unittest.mock import MagicMock
 
 import pytest
@@ -39,16 +40,14 @@ def gps(**overrides):
     ("orders-events", {}, None),
     ("orders-events", {"event_id": "event-id", "order_id": True}, "event-id"),
 ])
-def test_invalid_message_is_quarantined(consumer_module, db, topic, event, expected_id):
+def test_invalid_message_is_permanent(consumer_module, db, topic, event, expected_id):
     conn, cur = db
-    assert consumer_module.process_message(conn, topic, event) is True
-    cur.execute.assert_called_once()
-    sql, args = cur.execute.call_args.args
-    assert "INSERT INTO invalid_events" in sql
-    assert args[:2] == (expected_id, topic)
-    assert json.loads(args[2]) == event
-    assert args[3]
-    conn.commit.assert_called_once_with()
+    with pytest.raises(PermanentEventError, match=".+") as exc:
+        consumer_module.process_message(conn, topic, event)
+    assert exc.value.error_code == "INVALID_EVENT"
+    assert consumer_module.valid_event_id(event) == expected_id
+    cur.execute.assert_not_called()
+    conn.commit.assert_not_called()
 
 
 @pytest.mark.parametrize("event", [
@@ -57,11 +56,12 @@ def test_invalid_message_is_quarantined(consumer_module, db, topic, event, expec
 ])
 def test_non_jsonb_payload_retained_as_text(consumer_module, db, event):
     conn, cur = db
-    assert consumer_module.process_gps_event(conn, event)
-    payload = cur.execute.call_args.args[1][2]
+    with pytest.raises(PermanentEventError):
+        consumer_module.process_gps_event(conn, event)
+    payload = consumer_module._quarantine_payload(event)
     # JSONB reçoit une chaîne valide, contenant la représentation originale.
     assert json.loads(payload) == json.dumps(event, ensure_ascii=True)
-    conn.commit.assert_called_once_with()
+    conn.commit.assert_not_called()
 
 
 @pytest.mark.parametrize("topic,event,expected_writes", [
@@ -92,33 +92,88 @@ def test_duplicate_still_has_no_business_effect(consumer_module, db, topic, even
     conn.commit.assert_not_called()
 
 
-@pytest.mark.parametrize("failure", [None, "execute", "commit"])
-def test_offset_only_after_durable_quarantine(consumer_module, db, monkeypatch, failure):
-    conn, cur = db
+@pytest.mark.parametrize("failure", [False, True])
+def test_offset_only_after_handled_record(consumer_module, db, monkeypatch, failure):
+    conn, _ = db
     kafka = MagicMock()
-    kafka.__iter__.return_value = iter([SimpleNamespace(topic="gps-events", value=None)])
+    message = SimpleNamespace(topic="gps-events", partition=2, offset=17, value=b"bad")
+    kafka.__iter__.return_value = iter([message])
     shutdown = MagicMock()
     shutdown.is_requested.side_effect = [False, False, True]
-    monkeypatch.setattr(consumer_module, "ShutdownController", lambda: shutdown)
-    monkeypatch.setattr(consumer_module, "build_consumer", lambda: kafka)
-    monkeypatch.setattr(consumer_module, "get_postgres_dsn", lambda: "test")
-    monkeypatch.setattr(consumer_module.psycopg2, "connect", lambda _: conn)
     calls = []
-    def durable_commit():
-        if failure == "commit":
-            raise RuntimeError("DB commit failed")
-        calls.append("postgres")
-    conn.commit.side_effect = durable_commit
-    kafka.commit.side_effect = lambda: calls.append("kafka")
-    if failure == "execute":
-        cur.execute.side_effect = RuntimeError("DB insert failed")
+
+    def handle(*args, **kwargs):
+        if failure:
+            raise InfrastructureUnavailable("DLQ or storage unavailable")
+        calls.append("durable")
+
+    monkeypatch.setattr(consumer_module, "handle_record", handle)
+    kafka.assignment.return_value = {consumer_module.TopicPartition("gps-events", 2)}
+    kafka.commit.side_effect = lambda offsets: calls.append(offsets)
+
     if failure:
-        with pytest.raises(RuntimeError, match="DB"):
-            consumer_module.main()
+        with pytest.raises(InfrastructureUnavailable):
+            consumer_module.process_session(kafka, conn, MagicMock(), shutdown,
+                                            RetrySettings(), lambda: None)
         kafka.commit.assert_not_called()
-        assert calls == []
     else:
-        consumer_module.main()
-        assert calls == ["postgres", "kafka"]
-    conn.close.assert_called_once_with()
-    kafka.close.assert_called_once_with(autocommit=False)
+        consumer_module.process_session(kafka, conn, MagicMock(), shutdown,
+                                        RetrySettings(), lambda: None)
+        assert calls[0] == "durable"
+        kafka.commit.assert_called_once()
+        offsets = calls[1]
+        assert list(offsets) == [consumer_module.TopicPartition("gps-events", 2)]
+        assert list(offsets.values())[0].offset == 18
+
+
+def test_no_commit_for_revoked_partition(consumer_module):
+    kafka = MagicMock()
+    kafka.assignment.return_value = set()
+    message = SimpleNamespace(topic="gps-events", partition=2, offset=7)
+    with pytest.raises(InfrastructureUnavailable):
+        consumer_module.commit_record(kafka, message)
+    kafka.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("scenario", [
+    "healthy", "missing_topic", "incomplete_offsets", "invalid_offset",
+    "postgres_unhealthy", "broker_error",
+])
+def test_dependency_health_probes_real_partition_offsets(consumer_module, db, monkeypatch, scenario):
+    conn, cur = db
+    cur.fetchone.return_value = (0,) if scenario == "postgres_unhealthy" else (1,)
+    reader = MagicMock()
+    factory = MagicMock(return_value=reader)
+    monkeypatch.setattr(consumer_module, "KafkaConsumer", factory)
+    monkeypatch.setattr(consumer_module, "get_kafka_bootstrap_servers", lambda: ["broker:9092"])
+    source = "gps-events"
+    dlq = "gps-events-dlq-ops"
+    tp = consumer_module.TopicPartition
+    partitions = [tp(source, 0), tp(source, 1), tp(dlq, 0)]
+    reader.partitions_for_topic.side_effect = [{0, 1}, set() if scenario == "missing_topic" else {0}]
+    ends = dict.fromkeys(partitions, 0)
+    if scenario == "incomplete_offsets":
+        del ends[partitions[-1]]
+    if scenario == "invalid_offset":
+        ends[partitions[-1]] = -1
+    reader.end_offsets.return_value = ends
+    if scenario == "broker_error":
+        reader.end_offsets.side_effect = RuntimeError("broker unavailable")
+        with pytest.raises(RuntimeError, match="broker unavailable"):
+            consumer_module.dependencies_healthy(conn, source)
+    else:
+        assert consumer_module.dependencies_healthy(conn, source) is (scenario == "healthy")
+    cur.execute.assert_called_once_with("SELECT 1")
+    conn.rollback.assert_called_once_with()
+    conn.commit.assert_not_called()
+    if scenario == "postgres_unhealthy":
+        factory.assert_not_called()
+    else:
+        factory.assert_called_once_with(bootstrap_servers=["broker:9092"],
+                                        group_id=None, enable_auto_commit=False)
+        reader.close.assert_called_once_with(autocommit=False)
+        if scenario == "missing_topic":
+            reader.end_offsets.assert_not_called()
+        else:
+            reader.end_offsets.assert_called_once_with(partitions)
+    reader.commit.assert_not_called()

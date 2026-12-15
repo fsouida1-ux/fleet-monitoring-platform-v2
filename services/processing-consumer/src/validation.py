@@ -1,6 +1,8 @@
 """Validation des événements V1, avant nettoyage et écriture en base."""
 
 import re
+from decimal import Decimal, InvalidOperation
+from uuid import UUID
 from datetime import datetime, timezone
 
 # Limites du stockage PostgreSQL V1 (INTEGER et VARCHAR).
@@ -74,6 +76,10 @@ def validate_order_event(event: object) -> tuple[bool, str | None]:
     valid, reason = _validate_identity(event)
     if not valid:
         return valid, reason
+    if "schema_version" in event:
+        return _validate_versioned_order(event)
+    if any(field in event for field in ("legacy_order", "event_time", "produced_at")):
+        return False, "schema_version obligatoire pour le contrat canonique"
     for field in ("order_id", "event_seq", "driver_id"):
         if field not in event or (field == "driver_id" and event[field] is None):
             continue
@@ -89,6 +95,95 @@ def validate_order_event(event: object) -> tuple[bool, str | None]:
             return valid, reason
     return True, None
 
+
+
+_ORDER_STATUSES = {"CREATED", "ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED", "CANCELLED"}
+
+
+def _validate_versioned_order(event: dict) -> tuple[bool, str | None]:
+    """V2 complete, or explicitly marked canonical V1 continuation."""
+    version = event.get("schema_version")
+    if type(version) is not int or version not in (1, 2):
+        return False, "schema_version non supportée"
+    legacy = version == 1
+    if event.get("legacy_order", False) is not legacy:
+        return False, "legacy_order incompatible avec schema_version"
+    try:
+        UUID(event["event_id"])
+    except (ValueError, TypeError, AttributeError):
+        return False, "event_id doit être un UUID"
+    required = ("order_id", "event_seq", "customer_id", "merchant_id", "zone_id",
+                "driver_id", "assigned_at", "amount", "currency", "status",
+                "created_at", "promised_at", "delivered_at", "cancellation_reason",
+                "event_time", "produced_at", "event_type")
+    for field in required:
+        if field not in event:
+            return False, f"{field} absent"
+    if "received_at" in event:
+        return False, "received_at est réservé au consumer"
+    for field in ("order_id", "event_seq", "customer_id", "merchant_id", "zone_id", "driver_id"):
+        value = event[field]
+        if value is None and (field == "driver_id" or (legacy and field in ("merchant_id", "zone_id"))):
+            continue
+        if not _positive_db_int(value):
+            return False, f"{field} invalide"
+    status = event["status"]
+    if not isinstance(status, str) or status not in _ORDER_STATUSES:
+        return False, "status invalide"
+    if event["event_seq"] == 1:
+        if event["event_type"] != "ORDER_CREATED" or status != "CREATED" or legacy:
+            return False, "event_type/status incompatible avec event_seq initial"
+    elif event["event_type"] != "ORDER_STATUS_CHANGED" or status == "CREATED":
+        return False, "event_type/status incompatible avec une transition"
+    amount = event["amount"]
+    if not (legacy and amount is None):
+        if type(amount) not in (int, float):
+            return False, "amount doit être un nombre JSON"
+        try:
+            decimal = Decimal(str(amount))
+            if not decimal.is_finite() or not 0 <= decimal <= Decimal("9999999999.99") or decimal != decimal.quantize(Decimal("0.01")):
+                return False, "amount invalide"
+        except InvalidOperation:
+            return False, "amount invalide"
+    if event["currency"] != "MAD" and not (legacy and event["currency"] is None):
+        return False, "currency doit être MAD"
+    dates = {}
+    for field in ("created_at", "promised_at", "assigned_at", "delivered_at", "event_time", "produced_at"):
+        value = event[field]
+        if value is None and (field in ("assigned_at", "delivered_at") or (legacy and field == "promised_at")):
+            dates[field] = None
+            continue
+        valid, reason = _validate_timestamp(value, field)
+        if not valid:
+            return valid, reason
+        dates[field] = datetime.fromisoformat(value).astimezone(timezone.utc)
+    created, at, produced = dates["created_at"], dates["event_time"], dates["produced_at"]
+    if not created <= at <= produced:
+        return False, "event_time/produced_at incohérents"
+    if dates["promised_at"] is not None and dates["promised_at"] < created:
+        return False, "promised_at antérieur à created_at"
+    if status == "CREATED" and at != created:
+        return False, "event_time doit correspondre à created_at"
+    assigned = dates["assigned_at"]
+    if (event["driver_id"] is None) != (assigned is None):
+        return False, "driver_id/assigned_at incohérents"
+    if status in {"ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED"} and assigned is None:
+        return False, "assigned_at obligatoire après affectation"
+    if status == "CREATED" and assigned is not None:
+        return False, "assigned_at interdit avant affectation"
+    if assigned is not None and (not created <= assigned <= at or (status == "ASSIGNED" and assigned != at)):
+        return False, "assigned_at incohérent"
+    if status == "DELIVERED":
+        if dates["delivered_at"] != at:
+            return False, "delivered_at doit correspondre à event_time"
+    elif dates["delivered_at"] is not None:
+        return False, "delivered_at interdit avant livraison"
+    if status == "CANCELLED":
+        if not _valid_text(event["cancellation_reason"]):
+            return False, "cancellation_reason obligatoire"
+    elif event["cancellation_reason"] is not None:
+        return False, "cancellation_reason interdit hors annulation"
+    return True, None
 
 def validate_gps_event(event: object) -> tuple[bool, str | None]:
     """Retourne (True, None) ou (False, raison) à la première erreur."""

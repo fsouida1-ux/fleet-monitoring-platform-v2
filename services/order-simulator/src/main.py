@@ -5,14 +5,16 @@ le DB Producer déjà en place (section 5.1).
 
 Contrairement à gps-simulator, ce service ne publie JAMAIS dans Kafka
 directement : il se contente de modifier orders.status. C'est le trigger
-PostgreSQL (003_triggers.sql) qui écrit dans outbox_events, et db-producer qui s'occupe de la publication.
+PostgreSQL (014_orders_contract_v2.sql) qui écrit dans outbox_events, et db-producer qui s'occupe de la publication.
 """
 
 import logging
 import random
+import os
 from dataclasses import dataclass, field
 
 import psycopg2
+from order_data import generate_order_data
 
 from delivery_shared.config import get_postgres_dsn
 
@@ -27,15 +29,7 @@ logger = logging.getLogger(__name__)
 TICK_SECONDS = 3  # une vérification/action toutes les 3 secondes
 
 # Statuts dans l'ordre du chemin nominal.
-STATUS_SEQUENCE = ["CREATED", "ACCEPTED", "PICKED_UP", "DELIVERING", "DELIVERED"]
-
-# driver_id disponibles (seed du Jour 1) — assignés à l'étape ACCEPTED.
-AVAILABLE_DRIVER_IDS = [1, 2, 3, 4]
-
-# Zone de Casablanca, cohérent avec gps-simulator.
-LAT_RANGE = (33.55, 33.60)
-LON_RANGE = (-7.65, -7.55)
-
+STATUS_SEQUENCE = ["CREATED", "ASSIGNED", "PICKED_UP", "IN_TRANSIT", "DELIVERED"]
 
 @dataclass
 class SimulatedOrder:
@@ -56,43 +50,39 @@ class SimulatedOrder:
     current_tick: int = field(default=0)
 
 
-def create_order(cur, profile_type: str) -> int:
-    """Insère une nouvelle commande CREATED. Déclenche trg_orders_outbox."""
-    pickup_lat = round(random.uniform(*LAT_RANGE), 6)
-    pickup_lon = round(random.uniform(*LON_RANGE), 6)
-    delivery_lat = round(random.uniform(*LAT_RANGE), 6)
-    delivery_lon = round(random.uniform(*LON_RANGE), 6)
-
+def create_order(cur, profile_type: str, rng, merchant_ids, zone_ids) -> int:
+    """New orders obey V2; PostgreSQL alone creates events."""
     cur.execute(
         """
-        INSERT INTO orders (customer_id, status, pickup_lat, pickup_lon, delivery_lat, delivery_lon)
-        VALUES (%s, 'CREATED', %s, %s, %s, %s)
+        INSERT INTO orders (customer_id, merchant_id, zone_id, amount, currency,
+            promised_at, pickup_lat, pickup_lon, delivery_lat, delivery_lon)
+        VALUES (%s, %s, %s, %s, 'MAD', now() + %s * interval '1 minute', %s, %s, %s, %s)
         RETURNING order_id
         """,
-        (random.randint(1000, 9999), pickup_lat, pickup_lon, delivery_lat, delivery_lon),
+        generate_order_data(rng, merchant_ids, zone_ids, profile_type),
     )
     order_id = cur.fetchone()[0]
     logger.info("Commande créée: order_id=%s (profil=%s)", order_id, profile_type)
     return order_id
 
 
-def advance_order(cur, order: SimulatedOrder) -> None:
+def advance_order(cur, order: SimulatedOrder, rng, driver_ids) -> None:
     """
     Fait avancer une commande au statut suivant. Déclenche
-    trg_orders_outbox (via la clause WHEN sur le changement de status).
+    trg_orders_outbox, qui contrôle la transition et son horodatage.
     """
     next_status = STATUS_SEQUENCE[order.status_index + 1]
 
-    # À l'étape ACCEPTED, on assigne un livreur (driver_id passe de NULL à une valeur).
-    if next_status == "ACCEPTED":
-        driver_id = random.choice(AVAILABLE_DRIVER_IDS)
+    # À l'étape ASSIGNED, on assigne un livreur (driver_id passe de NULL à une valeur).
+    if next_status == "ASSIGNED":
+        driver_id = rng.choice(driver_ids)
         cur.execute(
-            "UPDATE orders SET status = %s, driver_id = %s, updated_at = now() WHERE order_id = %s",
+            "UPDATE orders SET status = %s, driver_id = %s WHERE order_id = %s",
             (next_status, driver_id, order.order_id),
         )
     else:
         cur.execute(
-            "UPDATE orders SET status = %s, updated_at = now() WHERE order_id = %s",
+            "UPDATE orders SET status = %s WHERE order_id = %s",
             (next_status, order.order_id),
         )
 
@@ -103,30 +93,31 @@ def advance_order(cur, order: SimulatedOrder) -> None:
         order.finished = True
 
 
-def cancel_order(cur, order: SimulatedOrder) -> None:
+def cancel_order(cur, order: SimulatedOrder, rng) -> None:
     """Annule une commande (profil 'cancelled'). Déclenche trg_orders_outbox."""
     cur.execute(
-        "UPDATE orders SET status = 'CANCELLED', updated_at = now() WHERE order_id = %s",
-        (order.order_id,),
+        "UPDATE orders SET status = 'CANCELLED', cancellation_reason = %s WHERE order_id = %s",
+        (rng.choice(["CUSTOMER_REQUEST", "MERCHANT_UNAVAILABLE", "DELIVERY_ISSUE"]), order.order_id),
     )
     order.finished = True
     logger.info("Commande order_id=%s -> CANCELLED", order.order_id)
 
 
-def schedule_next_transition(order: SimulatedOrder) -> None:
+def schedule_next_transition(order: SimulatedOrder, rng) -> None:
     """
     Détermine dans combien de ticks la prochaine transition doit avoir lieu,
     selon le profil de la commande.
     """
     if order.profile_type == "slow_delivery" and order.status_index + 1 == len(STATUS_SEQUENCE) - 1:
-        # Juste avant DELIVERING -> DELIVERED : délai volontairement long
-        # pour rester "coincée" en DELIVERING (exercera DELIVERY_DELAY plus tard).
+        # Juste avant IN_TRANSIT -> DELIVERED : délai volontairement long
+        # pour rester "coincée" en IN_TRANSIT (exercera DELIVERY_DELAY plus tard).
         order.next_transition_tick = order.current_tick + 999  # ne se déclenchera jamais dans ce test
     else:
-        order.next_transition_tick = order.current_tick + random.randint(1, 4)
+        order.next_transition_tick = order.current_tick + rng.randint(1, 4)
 
 
 def main() -> None:
+    rng = random.Random(os.getenv("ORDER_SIMULATOR_SEED", "42"))
     shutdown = ShutdownController()
     shutdown.install()
     logger.info("Démarrage du Order Simulator...")
@@ -138,19 +129,33 @@ def main() -> None:
     try:
         with conn.cursor() as cur:
             logger.info("Connecté à PostgreSQL.")
+            cur.execute("SELECT driver_id FROM drivers ORDER BY driver_id")
+            driver_ids = [row[0] for row in cur.fetchall()]
+            cur.execute("SELECT merchant_id FROM merchants ORDER BY merchant_id")
+            merchant_ids = [row[0] for row in cur.fetchall()]
+            cur.execute("SELECT zone_id FROM zones ORDER BY zone_id")
+            zone_ids = [row[0] for row in cur.fetchall()]
+            if not (driver_ids and merchant_ids and zone_ids):
+                raise RuntimeError("Missing simulator reference data")
+            # Resume active orders after restart, including legacy rows.
+            cur.execute("SELECT order_id,status FROM orders WHERE status NOT IN ('DELIVERED','CANCELLED') ORDER BY order_id")
+            for order_id, status in cur.fetchall():
+                order = SimulatedOrder(order_id, "normal", status_index=STATUS_SEQUENCE.index(status))
+                schedule_next_transition(order, rng)
+                orders.append(order)
 
             while not shutdown.is_requested():
                 tick += 1
 
                 # Crée occasionnellement une nouvelle commande (~1 fois sur 2 ticks).
-                if random.random() < 0.5:
-                    profile_type = random.choices(
+                if rng.random() < 0.5:
+                    profile_type = rng.choices(
                         ["normal", "slow_delivery", "cancelled"],
                         weights=[0.6, 0.2, 0.2],
                     )[0]
-                    order_id = create_order(cur, profile_type)
+                    order_id = create_order(cur, profile_type, rng, merchant_ids, zone_ids)
                     new_order = SimulatedOrder(order_id=order_id, profile_type=profile_type, current_tick=tick)
-                    schedule_next_transition(new_order)
+                    schedule_next_transition(new_order, rng)
                     orders.append(new_order)
 
                 # Fait avancer les commandes actives dont c'est le tour.
@@ -165,12 +170,13 @@ def main() -> None:
                         continue
 
                     if order.profile_type == "cancelled" and order.status_index == 1:
-                        # S'annule juste après ACCEPTED.
-                        cancel_order(cur, order)
+                        # S'annule juste après ASSIGNED.
+                        cancel_order(cur, order, rng)
                     elif order.status_index + 1 < len(STATUS_SEQUENCE):
-                        advance_order(cur, order)
-                        schedule_next_transition(order)
+                        advance_order(cur, order, rng, driver_ids)
+                        schedule_next_transition(order, rng)
 
+                orders = [order for order in orders if not order.finished]
                 shutdown.wait(TICK_SECONDS)
     finally:
         logger.info("Arrêt du Order Simulator...")

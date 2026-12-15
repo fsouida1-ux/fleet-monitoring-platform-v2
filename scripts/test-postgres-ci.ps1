@@ -56,7 +56,10 @@ try {
         'check_v1_migration_fixture.sql',
         'snapshot_s201_before.sql',
         'check_s201_after.sql',
-        'test_business_schema.sql'
+        'test_business_schema.sql',
+        'test_orders_v2.sql',
+        'snapshot_s202_before.sql',
+        'check_s202_after.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -65,7 +68,7 @@ try {
     $psql = @('exec', '-T', 'postgres', 'psql', '-X', '-U', $env:POSTGRES_USER, '-v', 'ON_ERROR_STOP=1')
 
     Write-Host 'Testing fresh database initialization and Outbox'
-    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_schema_migration.sql -f /tmp/test_business_schema.sql
+    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_orders_v2.sql
 
     Write-Host 'Running Python integration tests against fresh database'
     & python -m pytest tests/integration -v
@@ -100,6 +103,15 @@ try {
     Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre013_restore
     Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre013_restore /tmp/pre013.dump
     Invoke-CheckedDocker @compose @psql -d fleet_ci_pre013_restore -c 'DO $$ BEGIN IF to_regclass(''public.merchants'') IS NOT NULL OR to_regclass(''public.zones'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''orders'' AND column_name=''merchant_id'') THEN RAISE EXCEPTION ''Restore is not pre-013''; END IF; END $$;' -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql
+
+    Write-Host 'Backing up and applying 014 to the post-013 fixture'
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre014.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s202_before.sql -f /docker-entrypoint-initdb.d/014_orders_contract_v2.sql -f /tmp/check_s202_after.sql -f /tmp/test_orders_v2.sql
+
+    Write-Host 'Restoring the pre-014 backup into a separate disposable database'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre014_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre014_restore /tmp/pre014.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre014_restore -c 'DO $$ BEGIN IF to_regclass(''public.order_status_history'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name=''orders'' AND column_name=''legacy_order'') THEN RAISE EXCEPTION ''Restore is not pre-014''; END IF; END $$;' -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql -f /tmp/test_business_schema.sql
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

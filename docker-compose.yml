@@ -118,7 +118,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
-      GPS_SPEED_THRESHOLD_KMH: "${GPS_SPEED_THRESHOLD_KMH:-120}"
     restart: unless-stopped
 
   # PostgreSQL Outbox publisher
@@ -157,7 +156,12 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
-    restart: unless-stopped
+      GPS_SIMULATOR_SEED: "${GPS_SIMULATOR_SEED:-42}"
+      GPS_INTERVAL_SECONDS: "${GPS_INTERVAL_SECONDS:-1}"
+      GPS_START_TIME: "${GPS_START_TIME:-}"
+      GPS_DURATION_SECONDS: "${GPS_DURATION_SECONDS:-0}"
+      GPS_FAULT_PROBABILITY: "${GPS_FAULT_PROBABILITY:-0.08}"
+    restart: on-failure
 
   # Order simulation
   order-simulator:

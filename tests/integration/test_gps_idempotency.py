@@ -7,7 +7,7 @@ processed_events, combinée à la transaction unique de la section 6.3,
 empêche réellement un doublon en base — pas seulement en théorie.
 
 Prérequis : le service PostgreSQL du projet Docker Compose doit tourner
-(docker compose up postgres), et driver_id=1 doit exister (seed du Jour 1).
+(docker compose up postgres). Le test utilise un livreur inconnu isolé.
 
 Lancer : pytest tests/integration/test_gps_idempotency.py -v
 """
@@ -21,7 +21,7 @@ import pytest
 from delivery_shared.config import get_postgres_dsn
 from consumer import process_gps_event
 
-DRIVER_ID = 1  # doit exister dans la table drivers (FK)
+DRIVER_ID = 2100301  # identifiant de test isolé, volontairement inconnu
 
 
 @pytest.fixture
@@ -96,6 +96,7 @@ def test_duplicate_gps_event_creates_no_duplicate_row(db_conn):
             cur.execute(
                 "DELETE FROM processed_events WHERE event_id = %s", (event_id,)
             )
+            cur.execute("DELETE FROM driver_positions_current WHERE driver_id = %s", (DRIVER_ID,))
             cur.execute(
                 "DELETE FROM driver_positions WHERE driver_id = %s AND recorded_at = %s",
                 (DRIVER_ID, event_timestamp),

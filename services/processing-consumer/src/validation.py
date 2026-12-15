@@ -1,6 +1,7 @@
 """Validation des événements V1, avant nettoyage et écriture en base."""
 
 import re
+import math
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 from datetime import datetime, timezone
@@ -190,6 +191,10 @@ def validate_gps_event(event: object) -> tuple[bool, str | None]:
     valid, reason = _validate_identity(event)
     if not valid:
         return valid, reason
+    if "schema_version" in event:
+        return _validate_gps_v2(event)
+    if any(key in event for key in ("speed_kmh", "gps_accuracy_m", "event_time", "produced_at", "received_at")):
+        return False, "schema_version obligatoire pour GPS V2"
     driver_id = event.get("driver_id")
     if not _positive_db_int(driver_id):
         return False, f"driver_id invalide: {driver_id!r}"
@@ -203,3 +208,35 @@ def validate_gps_event(event: object) -> tuple[bool, str | None]:
         if type(value) not in (int, float) or not (lower <= value <= upper):
             return False, f"{field} invalide ou hors bornes: {value!r}"
     return _validate_timestamp(event.get("timestamp"), "timestamp", reject_future=True)
+
+
+def _validate_gps_v2(event: dict) -> tuple[bool, str | None]:
+    if type(event["schema_version"]) is not int or event["schema_version"] != 2:
+        return False, "schema_version GPS non supportée"
+    try:
+        if str(UUID(event["event_id"])) != event["event_id"]:
+            return False, "event_id doit être un UUID canonique"
+    except (ValueError, AttributeError, TypeError):
+        return False, "event_id doit être un UUID"
+    if event.get("event_type") != "GPS_UPDATE":
+        return False, "event_type GPS invalide"
+    if "received_at" in event or "speed" in event or "timestamp" in event:
+        return False, "champ réservé au consumer ou au contrat V1"
+    if not _positive_db_int(event.get("driver_id")):
+        return False, "driver_id invalide"
+    for key, lo, hi in (("latitude", -90, 90), ("longitude", -180, 180),
+                        ("speed_kmh", 0, 250), ("gps_accuracy_m", 0, float("inf"))):
+        value = event.get(key)
+        try:
+            valid = type(value) in (int, float) and lo <= value <= hi and math.isfinite(value)
+        except OverflowError:
+            valid = False
+        if not valid:
+            return False, f"{key} invalide"
+    for key in ("event_time", "produced_at"):
+        valid, reason = _validate_timestamp(event.get(key), key, reject_future=True)
+        if not valid:
+            return valid, reason
+    if datetime.fromisoformat(event["event_time"]) > datetime.fromisoformat(event["produced_at"]):
+        return False, "event_time postérieur à produced_at"
+    return True, None

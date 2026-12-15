@@ -14,6 +14,7 @@ message Kafka ne soit publié. Le consumer ne réécrit jamais orders ; il conse
 
 import json
 import logging
+from datetime import datetime, timezone
 
 from kafka import KafkaConsumer
 import psycopg2
@@ -21,10 +22,10 @@ import psycopg2
 from delivery_shared.config import (
     get_postgres_dsn,
     get_kafka_bootstrap_servers,
-    get_speed_threshold_kmh,
 )
 from validation import validate_gps_event, validate_order_event, valid_event_id
 from cleaning import clean_gps_event
+from gps_quality import is_impossible_jump
 
 from delivery_shared.shutdown import ShutdownController
 
@@ -35,7 +36,7 @@ GPS_TOPIC = "gps-events"
 ORDERS_TOPIC = "orders-events"
 CONSUMER_GROUP = "delivery-processing-group"
 
-SPEED_THRESHOLD_KMH = get_speed_threshold_kmh()
+SPEED_THRESHOLD_KMH = 130.0
 
 
 def build_consumer() -> KafkaConsumer:
@@ -84,68 +85,63 @@ def _reject_event(conn, topic: str, event: object, reason: str) -> bool:
 
 
 def process_gps_event(conn, event: object) -> bool:
-    """Valide, déduplique et écrit un événement GPS V1."""
+    """Validate and persist GPS effects atomically; offsets follow commit."""
+    received = datetime.now(timezone.utc)
     is_valid, reason = validate_gps_event(event)
     if not is_valid:
         return _reject_event(conn, GPS_TOPIC, event, reason)
 
     event_id = event["event_id"]
     cleaned = clean_gps_event(event)
+    driver = cleaned["driver_id"]
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO processed_events (event_id, event_type) VALUES (%s, %s)
+                ON CONFLICT (event_id) DO NOTHING RETURNING event_id
+                """, (event_id, event.get("event_type", "GPS_UPDATE")))
+            if cur.fetchone() is None:
+                conn.rollback()
+                return True
 
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO processed_events (event_id, event_type)
-            VALUES (%s, %s)
-            ON CONFLICT (event_id) DO NOTHING
-            RETURNING event_id
-            """,
-            (event_id, event.get("event_type", "GPS_UPDATE")),
-        )
-        inserted = cur.fetchone()
-
-        if inserted is None:
-            logger.warning("Doublon détecté (processed_events), ignoré: %s", event_id)
-            conn.rollback()
-            return True
-
-        cur.execute(
-            """
-            INSERT INTO driver_positions (driver_id, latitude, longitude, speed, recorded_at)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
-            (
-                cleaned["driver_id"],
-                cleaned["latitude"],
-                cleaned["longitude"],
-                cleaned["speed"],
-                cleaned["recorded_at"],
-            ),
-        )
-
-        if cleaned["speed"] > SPEED_THRESHOLD_KMH:
-            logger.warning(
-                "ANOMALOUS_SPEED détectée: driver_id=%s speed=%.2f (seuil=%.0f)",
-                cleaned["driver_id"], cleaned["speed"], SPEED_THRESHOLD_KMH,
-            )
-            cur.execute(
-                """
-                INSERT INTO alerts (alert_type, driver_id, details)
-                VALUES (%s, %s, %s)
-                """,
-                (
-                    "ANOMALOUS_SPEED",
-                    cleaned["driver_id"],
-                    json.dumps({
-                        "speed": cleaned["speed"],
-                        "threshold": SPEED_THRESHOLD_KMH,
-                        "event_id": event_id,
-                    }),
-                ),
-            )
-
-    conn.commit()
-    return True
+            # Serialize same-driver comparisons even when no current row exists.
+            cur.execute("SELECT pg_advisory_xact_lock(203,%s)", (driver,))
+            cur.execute("""SELECT latitude,longitude,event_time,gps_accuracy_m
+                FROM driver_positions_current WHERE driver_id=%s""", (driver,))
+            previous = cur.fetchone()
+            if is_impossible_jump(cleaned, previous):
+                cur.execute("""INSERT INTO invalid_events(event_id,topic,raw_payload,reason)
+                    VALUES (%s,%s,%s,%s)""", (event_id, GPS_TOPIC, _quarantine_payload(event), "GPS_JUMP"))
+                logger.warning("GPS_JUMP driver_id=%s event_id=%s", driver, event_id)
+            else:
+                cur.execute("SELECT NOT EXISTS (SELECT 1 FROM drivers WHERE driver_id=%s)", (driver,))
+                unknown = cur.fetchone()[0]
+                values = (driver, cleaned["latitude"], cleaned["longitude"], cleaned["speed"],
+                          cleaned["recorded_at"], event_id, cleaned["schema_version"],
+                          cleaned["gps_accuracy_m"], cleaned["produced_at"], received, unknown)
+                cur.execute("""INSERT INTO driver_positions(driver_id,latitude,longitude,speed,
+                    recorded_at,event_id,schema_version,gps_accuracy_m,produced_at,received_at,unknown_driver)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", values)
+                cur.execute("""INSERT INTO driver_positions_current(driver_id,latitude,longitude,speed,
+                    event_time,event_id,schema_version,gps_accuracy_m,produced_at,received_at,unknown_driver)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (driver_id) DO UPDATE SET latitude=EXCLUDED.latitude,
+                    longitude=EXCLUDED.longitude,speed=EXCLUDED.speed,event_time=EXCLUDED.event_time,
+                    event_id=EXCLUDED.event_id,schema_version=EXCLUDED.schema_version,
+                    gps_accuracy_m=EXCLUDED.gps_accuracy_m,produced_at=EXCLUDED.produced_at,
+                    received_at=EXCLUDED.received_at,unknown_driver=EXCLUDED.unknown_driver
+                    WHERE EXCLUDED.event_time > driver_positions_current.event_time""", values)
+                if unknown:
+                    logger.info("UNKNOWN_DRIVER driver_id=%s event_id=%s", driver, event_id)
+                if cleaned["speed"] > SPEED_THRESHOLD_KMH:
+                    cur.execute("""INSERT INTO alerts(alert_type,driver_id,details) VALUES (%s,%s,%s)""",
+                        ("ANOMALOUS_SPEED", driver, json.dumps({"speed": cleaned["speed"],
+                          "threshold": SPEED_THRESHOLD_KMH, "event_id": event_id})))
+        conn.commit()
+        return True
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def process_order_event(conn, event: object) -> bool:

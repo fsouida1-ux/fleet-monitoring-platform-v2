@@ -150,6 +150,10 @@ def test_fault_injector_cli_uses_supported_consumer_options(monkeypatch):
     scan.assert_called_once_with(consumer, [('orders-events', 0)], 10, 5)
     consumer.commit.assert_not_called()
     consumer.close.assert_called_once_with()
+    from delivery_shared.kafka_producer import idempotent_producer_options
+    kafka.KafkaProducer.assert_called_once_with(
+        bootstrap_servers="test-broker:9092", **idempotent_producer_options()
+    )
     assert producer.send.call_count == 4
     assert producer.send.return_value.get.call_count == 4
     producer.close.assert_called_once_with(timeout=10)

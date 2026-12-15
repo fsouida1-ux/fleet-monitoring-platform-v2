@@ -17,6 +17,7 @@ import psycopg2
 import psycopg2.extras
 from kafka import KafkaProducer
 
+from delivery_shared.kafka_producer import idempotent_producer_options
 from delivery_shared.shutdown import ShutdownController
 
 from delivery_shared.config import (
@@ -63,7 +64,7 @@ def build_kafka_producer() -> KafkaProducer:
     """
     return KafkaProducer(
         bootstrap_servers=get_kafka_bootstrap_servers(),
-        acks="all",
+        **idempotent_producer_options(),
         value_serializer=lambda v: json.dumps(v).encode("utf-8"),
         key_serializer=lambda k: str(k).encode("utf-8"),
     )

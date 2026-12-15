@@ -11,14 +11,14 @@ def build_kafka_producer():
     from kafka import KafkaProducer
     from delivery_shared.config import get_kafka_bootstrap_servers
 
-    options = dict(bootstrap_servers=get_kafka_bootstrap_servers(), acks="all",
-                   retries=0, max_block_ms=5000, request_timeout_ms=10000,
-                   value_serializer=lambda v: json.dumps(v, allow_nan=False).encode("utf-8"),
-                   key_serializer=lambda k: str(k).encode("utf-8"))
-    # Do not change the client in S2; use native idempotence when supported.
-    if "enable_idempotence" in KafkaProducer.DEFAULT_CONFIG:
-        options.update(enable_idempotence=True, retries=3)
-    return KafkaProducer(**options)
+    from delivery_shared.kafka_producer import idempotent_producer_options
+
+    return KafkaProducer(
+        bootstrap_servers=get_kafka_bootstrap_servers(),
+        **idempotent_producer_options(),
+        value_serializer=lambda v: json.dumps(v, allow_nan=False).encode("utf-8"),
+        key_serializer=lambda k: str(k).encode("utf-8"),
+    )
 
 
 def publish_event(producer, event: dict, *, attempts: int = 3, sleep=time.sleep):

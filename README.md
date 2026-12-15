@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; la livraison S1.05 est en cours. Le CDC, ClickHouse et Superset ne sont pas encore introduits. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Le CDC, ClickHouse et Superset ne sont pas encore introduits. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -69,16 +69,18 @@ git clone https://github.com/fsouida1-ux/fleet-monitoring-platform-v2.git
 cd fleet-monitoring-platform-v2
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Ajuster les valeurs et le mot de passe avant le démarrage.
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps -a
+docker compose --profile core --profile tools config --quiet
+docker compose --profile core --profile tools up -d --build
+docker compose --profile core --profile tools ps -a
 ```
+
+Le profil `core` lance le pipeline opérationnel actuel (y compris DB Producer et Metrics Aggregator). Le profil `tools` ajoute Kafbat et Metabase, conservé comme interface MVP temporaire. Pour le pipeline seul : `docker compose --profile core up -d --build`. Utiliser les deux profils pour les outils et leurs dépendances.
 
 Sur des volumes neufs, PostgreSQL initialise les tables et `kafka-init` crée ou vérifie les topics. Les services Python concernés attendent les healthchecks et la réussite de `kafka-init`. Les ports publiés sont liés à `127.0.0.1`. Les ports et seuils sont configurables dans `.env` (non versionné).
 
 **Attention aux installations V1 existantes :** les scripts SQL init ne migrent pas une base déjà initialisée. Les anciens journaux Kafka sous `/tmp/kafka-logs` ne sont pas transférés automatiquement vers `/var/lib/kafka/data`. Sauvegarder et préparer la migration avant toute recréation des anciens conteneurs. Ne pas utiliser `docker compose down -v` sur des données à conserver.
 
-Pour arrêter sans supprimer les données : `docker compose stop`. Pour consulter les logs : `docker compose logs --tail 50`.
+Pour arrêter sans supprimer les données : `docker compose --profile core --profile tools stop`. Pour consulter les logs : `docker compose --profile core --profile tools logs --tail 50`.
 
 Accès une fois démarré :
 - **Kafbat** (observation Kafka) : http://localhost:8080
@@ -90,7 +92,7 @@ Accès une fois démarré :
 racine-du-projet/
 ├── .github/workflows/ci.yml           # GitHub Actions : non-régression
 ├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
-├── infrastructure/postgres/          # SQL 001 à 012 ; init et migration
+├── infrastructure/postgres/          # SQL 001 à 013 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -132,7 +134,7 @@ python -m pytest tests/unit -q
 & ./scripts/test-postgres-ci.ps1
 ```
 
-Vérifier les codes de sortie et arrêter en cas d'échec. Le script crée un projet Compose jetable, attend PostgreSQL, exécute les tests SQL et pytest d'intégration puis vérifie la migration d'une fixture V1. Il nettoie uniquement le projet de test. Port 15435 par défaut ; option `-PostgresPort 15436` en cas de conflit. Il ne requiert pas la base historique, ni Kafka, ni un `.env` réel.
+Vérifier les codes de sortie et arrêter en cas d'échec. Le script crée un projet Compose jetable, attend PostgreSQL, exécute les tests SQL et pytest d'intégration puis vérifie la migration d'une fixture V1. Il nettoie uniquement le projet de test. Port 15435 par défaut ; option `-PostgresPort 15436` en cas de conflit. Il vérifie également les profils Compose, la migration 013 après 012 et la restauration de la sauvegarde pré-013 sur une base distincte. Il ne requiert pas la base historique, ni Kafka, ni un `.env` réel. Voir [S2.01](docs/sprint-2/S2.01-database-infrastructure.md) pour la migration et ses limites.
 
 Le workflow `.github/workflows/ci.yml` lance les mêmes contrôles sur Ubuntu 24.04 à chaque push et lors des pull requests vers `main`. Résultat du 14/12/2026 : **199 tests unitaires + 6 tests d'intégration réussis**, 10 assertions Outbox et contrôles de migration verts sur Windows et Linux. [Premier run GitHub Actions](https://github.com/fsouida1-ux/fleet-monitoring-platform-v2/actions/runs/49382367018), 54 s.
 
@@ -159,7 +161,7 @@ La contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events` et l’
 
 ## Limitations connues
 
-- **Configuration Metabase non versionnée** : la connexion à la base, les questions et le dashboard vivent uniquement dans le store interne de Metabase (persistant via le volume Docker `metabase-data`). Si ce volume est perdu, la configuration doit être recréée manuellement via l'UI — ce n'est pas reproductible par `docker compose up` seul.
+- **Configuration Metabase non versionnée** : la connexion à la base, les questions et le dashboard vivent uniquement dans le store interne de Metabase (persistant via le volume Docker `metabase-data`). Si ce volume est perdu, la configuration doit être recréée manuellement via l'UI — ce n'est pas reproductible par un démarrage Compose seul.
 - **Pas d'optimisation de performance** : l'objectif du MVP est la compréhension de l'architecture, pas le débit (cf. section 1.2 du cahier des charges).
 - **Un seul producer/consumer par service** : pas de scaling horizontal démontré (voir Extensions ci-dessous).
 - **Tests d'intégration limités** : idempotence GPS, quarantaine JSONB, Outbox et migrations sont automatisés ; la CI ne démarre pas Kafka et le crash test réel V1 reste manuel.

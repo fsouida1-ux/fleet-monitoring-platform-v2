@@ -2,6 +2,7 @@ services:
 
   # PostgreSQL — operational storage
   postgres:
+    profiles: [core]
     image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
     restart: unless-stopped
     environment:
@@ -24,6 +25,7 @@ services:
 
   # Kafka — single-node KRaft broker
   kafka:
+    profiles: [core]
     image: apache/kafka:3.8.0@sha256:c89f315cff967322c5d2021434b32271393cb193aa7ec1d43e97341924e57069
     restart: unless-stopped
     ports:
@@ -52,6 +54,7 @@ services:
 
   # Initialize Kafka topics before dependent services start.
   kafka-init:
+    profiles: [core]
     image: apache/kafka:3.8.0@sha256:c89f315cff967322c5d2021434b32271393cb193aa7ec1d43e97341924e57069
     depends_on:
       kafka:
@@ -63,6 +66,7 @@ services:
 
   # Kafka monitoring interface
   kafbat:
+    profiles: [tools]
     image: ghcr.io/kafbat/kafka-ui:v1.1.0
     restart: unless-stopped
     ports:
@@ -76,6 +80,7 @@ services:
 
   # Operational metrics and alerts
   metrics-aggregator:
+    profiles: [core]
     build:
       context: .
       dockerfile: services/metrics-aggregator/Dockerfile
@@ -95,6 +100,7 @@ services:
 
   # Kafka processing consumer
   processing-consumer:
+    profiles: [core]
     build:
       context: .
       dockerfile: services/processing-consumer/Dockerfile
@@ -117,6 +123,7 @@ services:
 
   # PostgreSQL Outbox publisher
   db-producer:
+    profiles: [core]
     build:
       context: .
       dockerfile: services/db-producer/Dockerfile
@@ -139,6 +146,7 @@ services:
 
   # GPS simulation and publication
   gps-simulator:
+    profiles: [core]
     build:
       context: .
       dockerfile: services/gps-simulator/Dockerfile
@@ -153,6 +161,7 @@ services:
 
   # Order simulation
   order-simulator:
+    profiles: [core]
     build:
       context: .
       dockerfile: services/order-simulator/Dockerfile
@@ -169,6 +178,7 @@ services:
 
   # MVP business intelligence interface
   metabase:
+    profiles: [tools]
     image: metabase/metabase:v0.51.4
     restart: unless-stopped
     ports:

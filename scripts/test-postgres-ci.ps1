@@ -37,7 +37,7 @@ try {
     $coreServices = @(Invoke-CheckedDocker @compose config --services)
     $allServices = @(Invoke-CheckedDocker @compose --profile tools config --services)
     $expectedCore = @('postgres','kafka','kafka-init','metrics-aggregator','processing-consumer','db-producer','gps-simulator','order-simulator')
-    $expectedAll = $expectedCore + @('kafbat','metabase')
+    $expectedAll = $expectedCore + @('kafbat','metabase','historical-generator','fault-injector')
     if (Compare-Object ($expectedCore | Sort-Object) ($coreServices | Sort-Object)) {
         throw 'Unexpected core services.'
     }

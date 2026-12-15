@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 class GPSGenerator:
     def __init__(self, seed: str, start: datetime, interval: float = 1.0,
-                 fault_probability: float = 0.08):
+                 fault_probability: float = 0.08, *, driver_ids=None, inactive_after=30):
         if start.tzinfo is None or start.utcoffset() is None:
             raise ValueError("start must have a timezone")
         if not isfinite(interval) or interval <= 0 or not 0 <= fault_probability <= 1:
@@ -17,7 +17,13 @@ class GPSGenerator:
         self.probability = float(fault_probability)
         self.rng = Random(seed)
         self.namespace = uuid5(NAMESPACE_URL, f"fleet-gps-v2:{seed}:{self.start.isoformat()}:{self.interval}:{self.probability}")
-        self.positions = {i: (33.5731, -7.5898) for i in (1, 2, 3)}
+        ids = (1, 2, 3) if driver_ids is None else tuple(driver_ids)
+        if not ids or len(set(ids)) != len(ids) or any(type(i) is not int or not 0 < i <= 2**31-1 for i in ids):
+            raise ValueError("invalid driver IDs")
+        if driver_ids is not None:
+            self.namespace = uuid5(self.namespace, str(ids))
+        self.inactive_after = inactive_after
+        self.positions = {i: (33.5731, -7.5898) for i in ids}
         self.tick = 0
 
     def next_batch(self) -> list[dict]:
@@ -26,7 +32,7 @@ class GPSGenerator:
         batch = []
         for driver_id, (lat, lon) in self.positions.items():
             # Preserve the MVP inactive-driver scenario (~30 simulated seconds).
-            if driver_id == 3 and self.tick * self.interval >= 30:
+            if driver_id == 3 and self.inactive_after is not None and self.tick * self.interval >= self.inactive_after:
                 continue
             speed = self.rng.uniform(20, 55)
             distance = speed / 3.6 * self.interval
@@ -50,7 +56,7 @@ class GPSGenerator:
             elif fault == "coordinates":
                 event["latitude"] = 91.0
             elif fault == "unknown_driver":
-                event["driver_id"] = 2_000_000_000 + driver_id
+                event["driver_id"] = 2_000_000_000 + driver_id % 100_000_000
             elif fault == "unknown_schema":
                 event["schema_version"] = 999
             batch.append(event)

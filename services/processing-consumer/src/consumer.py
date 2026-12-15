@@ -6,12 +6,10 @@ PERSISTANTE (table processed_events + contrainte UNIQUE), nettoyer les types,
 écrire dans PostgreSQL de façon transactionnelle (section 6.3), puis committer
 manuellement l'offset Kafka.
 
-orders-events : traitement volontairement minimal. orders (table
+orders-events : historique des transitions et détection des trous de séquence. orders (table
 transactionnelle) reste la SEULE source de vérité sur le statut d'une
 commande — le trigger PostgreSQL l'a déjà mise à jour avant même que le
-message Kafka ne soit publié. Le rôle du Consumer ici n'est donc pas
-d'écrire une donnée manquante (contrairement à gps-events), mais de
-prouver que le pipeline consomme, déduplique et committe correctement.
+message Kafka ne soit publié. Le consumer ne réécrit jamais orders ; il conserve les transitions.
 """
 
 import json
@@ -151,7 +149,7 @@ def process_gps_event(conn, event: object) -> bool:
 
 
 def process_order_event(conn, event: object) -> bool:
-    """Valide le message V1 puis déduplique ; orders reste la source de vérité."""
+    """Historique et déduplication atomiques ; orders reste la source de vérité."""
     is_valid, reason = validate_order_event(event)
     if not is_valid:
         return _reject_event(conn, ORDERS_TOPIC, event, reason)
@@ -174,6 +172,36 @@ def process_order_event(conn, event: object) -> bool:
             logger.warning("Doublon détecté (processed_events), ignoré: %s", event_id)
             conn.rollback()
             return True
+
+        # Historical unversioned messages already have their authoritative history
+        # backfilled from the Outbox by 014; never invent missing sequence/IDs.
+        if "schema_version" in event:
+            cur.execute("SELECT legacy_order FROM orders WHERE order_id=%s", (event["order_id"],))
+            row = cur.fetchone()
+            if row is None or row[0] is not (event["schema_version"] == 1):
+                conn.rollback()
+                return _reject_event(conn, ORDERS_TOPIC, event, "Commande inconnue ou version incompatible")
+            cur.execute("""
+                INSERT INTO order_status_history (order_id,event_seq,event_id,event_type,
+                    schema_version,status,driver_id,event_time,produced_at,received_at,legacy_order)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,clock_timestamp(),%s)
+                ON CONFLICT (order_id,event_seq) DO NOTHING RETURNING event_id
+                """, (event["order_id"],event["event_seq"],event_id,event["event_type"],
+                      event["schema_version"],event["status"],event["driver_id"],
+                      event["event_time"],event["produced_at"],event["schema_version"] == 1))
+            if cur.fetchone() is None:
+                # A distinct identity claiming the same business transition is invalid.
+                cur.execute("SELECT event_id FROM order_status_history WHERE order_id=%s AND event_seq=%s",
+                            (event["order_id"],event["event_seq"]))
+                if cur.fetchone() != (event_id,):
+                    conn.rollback()
+                    return _reject_event(conn, ORDERS_TOPIC, event, "Conflit order_id/event_seq")
+            cur.execute("""
+                SELECT max(event_seq),count(*) FROM order_status_history WHERE order_id=%s
+                """, (event["order_id"],))
+            maximum, count = cur.fetchone()
+            if maximum != count:
+                logger.warning("seq_gap order_id=%s max=%s count=%s", event["order_id"], maximum, count)
 
     conn.commit()
     logger.info(

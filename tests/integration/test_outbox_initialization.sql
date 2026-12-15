@@ -85,8 +85,8 @@ BEGIN
     RAISE NOTICE 'PASS 5: consistent event payloads';
 
     -- Test 6: creating an order generates one event.
-    INSERT INTO orders (customer_id)
-    VALUES (999001)
+    INSERT INTO orders (customer_id,merchant_id,zone_id,amount,currency,promised_at)
+    VALUES (999001,1,1,10,'MAD',now()+interval '30 minutes')
     RETURNING order_id INTO v_order_id;
 
     SELECT COUNT(*) INTO v_count
@@ -106,7 +106,7 @@ BEGIN
 
     -- Test 7: changing status generates one new event.
     UPDATE orders
-    SET status = 'ACCEPTED', driver_id = 1
+    SET status = 'ASSIGNED', driver_id = 1
     WHERE order_id = v_order_id;
 
     SELECT COUNT(*) INTO v_count
@@ -117,7 +117,7 @@ BEGIN
         SELECT 1
         FROM outbox_events
         WHERE aggregateid = v_order_id::text
-          AND type = 'ORDER_ACCEPTED'
+          AND type = 'ORDER_STATUS_CHANGED'
     ) THEN
         RAISE EXCEPTION 'FAIL: status change event';
     END IF;
@@ -156,8 +156,8 @@ BEGIN
     SELECT COUNT(*) INTO v_outbox_count FROM outbox_events;
 
     BEGIN
-        INSERT INTO orders (customer_id)
-        VALUES (999002);
+        INSERT INTO orders (customer_id,merchant_id,zone_id,amount,currency,promised_at)
+        VALUES (999002,1,1,10,'MAD',now()+interval '30 minutes');
 
         RAISE EXCEPTION 'FAIL: expected Outbox write failure';
 

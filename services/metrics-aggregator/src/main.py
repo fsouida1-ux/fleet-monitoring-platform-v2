@@ -124,7 +124,7 @@ def compute_delivery_metrics(cur, window_start, window_end):
     )
 
 def scan_delivery_delay(cur, delay_threshold_minutes):
-    """Détecte les commandes bloquées en DELIVERING trop longtemps.
+    """Détecte les commandes bloquées en IN_TRANSIT trop longtemps.
 
     Même principe que scan_driver_inactive() : une seule alerte par épisode
     de retard (NOT EXISTS comparé à updated_at, pas une alerte à chaque cycle).
@@ -133,7 +133,7 @@ def scan_delivery_delay(cur, delay_threshold_minutes):
         """
         SELECT o.order_id, o.driver_id, o.updated_at
         FROM orders o
-        WHERE o.status = 'DELIVERING'
+        WHERE o.status = 'IN_TRANSIT'
           AND o.updated_at < now() - (%s || ' minutes')::interval
           AND NOT EXISTS (
               SELECT 1 FROM alerts a
@@ -157,7 +157,7 @@ def scan_delivery_delay(cur, delay_threshold_minutes):
             ),
         )
         logger.info(
-            "Alerte DELIVERY_DELAY créée — order_id=%s, en DELIVERING depuis %s",
+            "Alerte DELIVERY_DELAY créée — order_id=%s, en IN_TRANSIT depuis %s",
             order_id, updated_at,
         )
 

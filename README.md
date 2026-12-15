@@ -178,3 +178,12 @@ Pistes du MVP ; le périmètre et l’ordre des travaux V2 sont définis par le 
 - **Routing API / OSRM** : enrichissement des événements GPS avec distance restante et ETA, en appel asynchrone/best-effort pour ne jamais bloquer le pipeline.
 - **Dead Letter Queue** : rediriger les événements invalides vers un topic dédié plutôt que de les stocker en base, pour analyse a posteriori.
 - **Consumers séparés** : scinder `processing-consumer` en consumers Tracking / Analytics / Alerting distincts, chacun dans son propre Consumer Group, pour démontrer le découplage.
+
+### Simulation historique et rejeu (S2.04)
+
+Les outils `historical-generator` et `fault-injector` du profil `tools` se lancent à la demande
+avec `docker compose --profile core --profile tools run --rm --build <service> --help`.
+Ils exigent `--apply` pour écrire. Utiliser un environnement isolé et conserver DB Producer
+et Processing Consumer actifs. Voir [S2.04](docs/sprint-2/S2.04-simulation-acceptance.md)
+pour les paramètres, exemples, limites et preuves d'acceptation. Smoke test manuel :
+`./scripts/test-s204-smoke.ps1` depuis PowerShell.

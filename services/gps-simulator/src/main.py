@@ -12,6 +12,17 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [gps-simulator] %(le
 logger = logging.getLogger(__name__)
 
 
+def wait_for_observation(event, shutdown, now=lambda: datetime.now(timezone.utc)):
+    at = datetime.fromisoformat(event["event_time"])
+    while not shutdown.is_requested():
+        remaining = (at - now()).total_seconds()
+        if remaining <= 0:
+            return True
+        if shutdown.wait(remaining):
+            return False
+    return False
+
+
 def main():
     shutdown = ShutdownController()
     shutdown.install()
@@ -34,7 +45,7 @@ def main():
                 break
             published = {}
             for event in generator.next_batch():
-                if shutdown.is_requested():
+                if not wait_for_observation(event, shutdown):
                     break
                 event_id = event["event_id"]
                 # Intentional duplicates retain original produced_at too.

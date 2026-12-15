@@ -196,6 +196,42 @@ services:
     environment:
       MB_DB_FILE: /metabase-data/metabase.db
 
+  # Explicit one-shot tools. Default command is help, never a write.
+  historical-generator:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: tools/simulation/Dockerfile
+    entrypoint: ["python", "historical.py"]
+    command: ["--help"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    restart: "no"
+
+  fault-injector:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: tools/simulation/Dockerfile
+    entrypoint: ["python", "fault_injector.py"]
+    command: ["--help"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    restart: "no"
+
 volumes:
   postgres_data:
   kafka_data:

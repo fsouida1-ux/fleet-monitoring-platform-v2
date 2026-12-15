@@ -14,7 +14,7 @@ function Invoke-CheckedDocker {
 
 # Unique Compose project: never use the developer's historical volumes.
 $project = 'fleet-ci-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
-$compose = @('compose', '-p', $project, '-f', 'docker-compose.yml', '--env-file', '.env.example')
+$compose = @('compose', '-p', $project, '-f', 'docker-compose.yml', '--env-file', '.env.example', '--profile', 'core')
 $testEnv = @{
     POSTGRES_HOST = '127.0.0.1'
     POSTGRES_PORT = "$PostgresPort"
@@ -34,15 +34,29 @@ try {
 
     Write-Host "Validating Compose; isolated project: $project"
     Invoke-CheckedDocker @compose config --quiet
+    Invoke-CheckedDocker @compose --profile tools config --quiet
+    $coreServices = @(Invoke-CheckedDocker @compose config --services)
+    $allServices = @(Invoke-CheckedDocker @compose --profile tools config --services)
+    $expectedCore = @('postgres','kafka','kafka-init','metrics-aggregator','processing-consumer','db-producer','gps-simulator','order-simulator')
+    $expectedAll = $expectedCore + @('kafbat','metabase')
+    if (Compare-Object ($expectedCore | Sort-Object) ($coreServices | Sort-Object)) {
+        throw 'Unexpected core services.'
+    }
+    if (Compare-Object ($expectedAll | Sort-Object) ($allServices | Sort-Object)) {
+        throw 'Unexpected core/tools services.'
+    }
     $started = $true
     Invoke-CheckedDocker @compose up -d --wait --wait-timeout 180 postgres
 
-    # Copy only the four existing SQL test files, not the local .env.
+    # Copy only the SQL test files, not the local .env.
     $sqlTests = @(
         'test_outbox_initialization.sql',
         'test_schema_migration.sql',
         'prepare_v1_migration_fixture.sql',
-        'check_v1_migration_fixture.sql'
+        'check_v1_migration_fixture.sql',
+        'snapshot_s201_before.sql',
+        'check_s201_after.sql',
+        'test_business_schema.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -51,7 +65,7 @@ try {
     $psql = @('exec', '-T', 'postgres', 'psql', '-X', '-U', $env:POSTGRES_USER, '-v', 'ON_ERROR_STOP=1')
 
     Write-Host 'Testing fresh database initialization and Outbox'
-    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_schema_migration.sql
+    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_schema_migration.sql -f /tmp/test_business_schema.sql
 
     Write-Host 'Running Python integration tests against fresh database'
     & python -m pytest tests/integration -v
@@ -76,6 +90,16 @@ try {
     Write-Host 'Applying and checking V1 migration'
     Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/prepare_v1_migration_fixture.sql
     Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -v historical_tz=UTC -f /docker-entrypoint-initdb.d/012_migrate_schema_v2.sql -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql
+
+    # Back up the representative post-012 database, then test 013 and restore.
+    Write-Host 'Backing up and applying 013 to representative post-012 database'
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre013.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s201_before.sql -f /docker-entrypoint-initdb.d/013_enrich_business_schema.sql -f /tmp/check_s201_after.sql -f /tmp/test_business_schema.sql -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql
+
+    Write-Host 'Restoring the pre-013 backup into a separate disposable database'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre013_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre013_restore /tmp/pre013.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre013_restore -c 'DO $$ BEGIN IF to_regclass(''public.merchants'') IS NOT NULL OR to_regclass(''public.zones'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''orders'' AND column_name=''merchant_id'') THEN RAISE EXCEPTION ''Restore is not pre-013''; END IF; END $$;' -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

@@ -84,6 +84,7 @@ def main(argv=None):
         parser.error('Explicit --apply and valid bounded arguments required')
     from kafka import KafkaConsumer,KafkaProducer,TopicPartition
     from delivery_shared.config import get_kafka_bootstrap_servers
+    from delivery_shared.kafka_producer import idempotent_producer_options
     bootstrap = get_kafka_bootstrap_servers()
     consumer = KafkaConsumer(bootstrap_servers=bootstrap,group_id=None,enable_auto_commit=False)
     try:
@@ -93,7 +94,8 @@ def main(argv=None):
         records = read_snapshot(consumer,[TopicPartition(TOPIC,p) for p in sorted(partitions)],a.order_id,a.limit)
     finally:
         consumer.close()
-    producer = KafkaProducer(bootstrap_servers=bootstrap,acks='all',retries=3,request_timeout_ms=10000,max_block_ms=5000)
+    # No serializers: preserve the original Kafka key and payload bytes.
+    producer = KafkaProducer(bootstrap_servers=bootstrap, **idempotent_producer_options())
     try:
         offsets = publish_replay(producer,records,a.mode,a.delay_seconds)
         print(json.dumps(dict(mode=a.mode,source_ids=[json.loads(r.value)['event_id'] for r in records],

@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from delivery_shared.kafka_producer import idempotent_producer_options
 from delivery_shared.shutdown import ShutdownController
 
 path = Path(__file__).resolve().parents[2] / "services/db-producer/src/producer.py"
@@ -52,3 +53,15 @@ def test_failed_ack_leaves_pending_then_retries_same_identity():
     assert producer.send.call_args_list[0] == producer.send.call_args_list[1]
     assert producer.send.call_args.kwargs["value"]["event_id"] == "legacy-event-42"
     conn.commit.assert_called_once()
+
+
+def test_builder_enables_qualified_idempotence_and_preserves_serializers(monkeypatch):
+    monkeypatch.setenv("KAFKA_BOOTSTRAP_SERVERS", "test-broker:9092")
+    factory = MagicMock()
+    monkeypatch.setattr(producer_module, "KafkaProducer", factory)
+    assert producer_module.build_kafka_producer() is factory.return_value
+    kwargs = factory.call_args.kwargs
+    assert kwargs["bootstrap_servers"] == "test-broker:9092"
+    assert {k: kwargs[k] for k in idempotent_producer_options()} == idempotent_producer_options()
+    assert kwargs["key_serializer"](42) == b"42"
+    assert kwargs["value_serializer"]({"event_id": "same"}) == b'{"event_id": "same"}'

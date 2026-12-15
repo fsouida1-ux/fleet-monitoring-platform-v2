@@ -187,3 +187,11 @@ Ils exigent `--apply` pour écrire. Utiliser un environnement isolé et conserve
 et Processing Consumer actifs. Voir [S2.04](docs/sprint-2/S2.04-simulation-acceptance.md)
 pour les paramètres, exemples, limites et preuves d'acceptation. Smoke test manuel :
 `./scripts/test-s204-smoke.ps1` depuis PowerShell.
+
+### Qualification du client Kafka (S3.01)
+
+Le client verrouillé kafka-python 3.0.13 a passé le test de capacité avec
+Kafka 3.8.0 ; les producteurs actifs utilisent une configuration idempotente
+partagée. Voir [S3.01](docs/sprint-3/S3.01-kafka-client-qualification.md) pour
+les preuves, les paramètres et les limites. Rejouer le test isolé manuellement :
+`./scripts/test-s301-qualification.ps1` depuis PowerShell.

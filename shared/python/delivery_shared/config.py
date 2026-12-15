@@ -103,7 +103,7 @@ def get_kafka_bootstrap_servers() -> str:
 
 def get_speed_threshold_kmh() -> float:
     """Seuil de vitesse déclenchant une alerte ANOMALOUS_SPEED."""
-    return _get_positive_float("GPS_SPEED_THRESHOLD_KMH", 120.0)
+    return _get_positive_float("GPS_SPEED_THRESHOLD_KMH", 130.0)
 
 
 def get_driver_inactive_minutes() -> int:

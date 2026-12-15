@@ -48,9 +48,8 @@ def scan_driver_inactive(cur, inactive_threshold_minutes):
     cur.execute(
         """
         WITH last_positions AS (
-            SELECT driver_id, MAX(recorded_at) AS last_seen
-            FROM driver_positions
-            GROUP BY driver_id
+            SELECT driver_id, event_time AS last_seen
+            FROM driver_positions_current
         )
         SELECT lp.driver_id, lp.last_seen
         FROM last_positions lp

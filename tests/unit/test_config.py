@@ -146,7 +146,7 @@ def test_invalid_kafka_bootstrap_servers(monkeypatch, value):
 @pytest.mark.parametrize(
     "getter, expected",
     [
-        (config.get_speed_threshold_kmh, 120.0),
+        (config.get_speed_threshold_kmh, 130.0),
         (config.get_driver_inactive_minutes, 5),
         (config.get_delivery_delay_minutes, 45),
         (config.get_metrics_interval_seconds, 30),

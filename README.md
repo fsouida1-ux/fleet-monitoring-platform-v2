@@ -29,9 +29,9 @@ En résumé :
 ```
 Order Simulator → PostgreSQL (orders + trigger Outbox)
     → outbox_events → db-producer → Kafka (orders-events)
-GPS Simulator → Kafka (gps-events)
+GPS Simulator (generator → publisher) → Kafka (gps-events, clé driver_id)
     → processing-consumer (validation → dédup → cleaning → traitement)
-    → PostgreSQL (driver_positions, alerts, processed_events)
+    → PostgreSQL (driver_positions, driver_positions_current, alerts, processed_events, invalid_events)
     → commit manuel des offsets après traitement
 PostgreSQL → metrics-aggregator (intervalle configurable, 30 s par défaut)
     → SQL Views → Metabase
@@ -76,11 +76,13 @@ docker compose --profile core --profile tools ps -a
 
 Le profil `core` lance le pipeline opérationnel actuel (y compris DB Producer et Metrics Aggregator). Le profil `tools` ajoute Kafbat et Metabase, conservé comme interface MVP temporaire. Pour le pipeline seul : `docker compose --profile core up -d --build`. Utiliser les deux profils pour les outils et leurs dépendances.
 
-Sur des volumes neufs, PostgreSQL initialise les tables et `kafka-init` crée ou vérifie les topics. Les services Python concernés attendent les healthchecks et la réussite de `kafka-init`. Les ports publiés sont liés à `127.0.0.1`. Les ports et seuils sont configurables dans `.env` (non versionné).
+Sur des volumes neufs, PostgreSQL initialise les tables et `kafka-init` crée ou vérifie les topics. Les services Python concernés attendent les healthchecks et la réussite de `kafka-init`. Les ports publiés sont liés à `127.0.0.1`. Les ports et intervalles sont configurables dans `.env` (non versionné). Le seuil GPS V2 est fixé à 130 km/h par le cahier V2.4.
 
 **Attention aux installations V1 existantes :** les scripts SQL init ne migrent pas une base déjà initialisée. Les anciens journaux Kafka sous `/tmp/kafka-logs` ne sont pas transférés automatiquement vers `/var/lib/kafka/data`. Sauvegarder et préparer la migration avant toute recréation des anciens conteneurs. Ne pas utiliser `docker compose down -v` sur des données à conserver.
 
 **Contrat commandes V2 :** les nouvelles commandes sont complètes, les anciennes lignes restent identifiées par `legacy_order`. Sur une base existante, appliquer 014 après 013, services arrêtés et sauvegarde vérifiée ; voir [S2.02](docs/sprint-2/S2.02-orders-pipeline.md). Ne pas relancer les scripts init sur une base existante.
+
+**Contrat GPS V2 :** le générateur pur produit des positions reproductibles pour une même graine, période et configuration. Le publisher horodate la publication et attend Kafka. Sur une base existante, appliquer 015 après 014, services arrêtés et sauvegarde vérifiée ; voir [S2.03](docs/sprint-2/S2.03-gps-pipeline.md). Les variables `GPS_SIMULATOR_SEED`, `GPS_START_TIME`, `GPS_INTERVAL_SECONDS`, `GPS_DURATION_SECONDS` et `GPS_FAULT_PROBABILITY` configurent la simulation.
 
 Pour arrêter sans supprimer les données : `docker compose --profile core --profile tools stop`. Pour consulter les logs : `docker compose --profile core --profile tools logs --tail 50`.
 
@@ -94,7 +96,7 @@ Accès une fois démarré :
 racine-du-projet/
 ├── .github/workflows/ci.yml           # GitHub Actions : non-régression
 ├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
-├── infrastructure/postgres/          # SQL 001 à 014 ; init et migration
+├── infrastructure/postgres/          # SQL 001 à 015 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -136,7 +138,7 @@ python -m pytest tests/unit -q
 & ./scripts/test-postgres-ci.ps1
 ```
 
-Vérifier les codes de sortie et arrêter en cas d'échec. Le script crée un projet Compose jetable, attend PostgreSQL, exécute les tests SQL et pytest d'intégration puis vérifie la migration d'une fixture V1. Il nettoie uniquement le projet de test. Port 15435 par défaut ; option `-PostgresPort 15436` en cas de conflit. Il vérifie également les profils Compose, la migration 013 après 012 et la restauration de la sauvegarde pré-013 sur une base distincte. Il valide aussi 014, les transitions V2, la conservation des payloads historiques et la restauration pré-014. Il ne requiert pas la base historique, ni Kafka, ni un `.env` réel. Voir [S2.01](docs/sprint-2/S2.01-database-infrastructure.md) pour la migration et ses limites.
+Vérifier les codes de sortie et arrêter en cas d'échec. Le script crée un projet Compose jetable, attend PostgreSQL, exécute les tests SQL et pytest d'intégration puis vérifie la migration d'une fixture V1. Il nettoie uniquement le projet de test. Port 15435 par défaut ; option `-PostgresPort 15436` en cas de conflit. Il vérifie également les profils Compose, la migration 013 après 012 et la restauration de la sauvegarde pré-013 sur une base distincte. Il valide aussi 014, les transitions V2, la conservation des payloads historiques et la restauration pré-014. Il valide également 015, la migration des positions historiques, la restauration pré-015 et les tests Python du traitement GPS V2. Il ne requiert pas la base historique, ni Kafka, ni un `.env` réel. Voir [S2.01](docs/sprint-2/S2.01-database-infrastructure.md) pour la migration et ses limites.
 
 Le workflow `.github/workflows/ci.yml` lance les mêmes contrôles sur Ubuntu 24.04 à chaque push et lors des pull requests vers `main`. Résultat du 14/12/2026 : **199 tests unitaires + 6 tests d'intégration réussis**, 10 assertions Outbox et contrôles de migration verts sur Windows et Linux. [Premier run GitHub Actions](https://github.com/fsouida1-ux/fleet-monitoring-platform-v2/actions/runs/49382367018), 54 s.
 

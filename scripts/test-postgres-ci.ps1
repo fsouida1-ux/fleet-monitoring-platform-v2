@@ -21,7 +21,6 @@ $testEnv = @{
     POSTGRES_DB = 'fleet_ci'
     POSTGRES_USER = 'ci_user'
     POSTGRES_PASSWORD = 'ci-only-not-a-secret'
-    GPS_SPEED_THRESHOLD_KMH = '120'
 }
 $previousEnv = @{}
 $started = $false
@@ -59,7 +58,10 @@ try {
         'test_business_schema.sql',
         'test_orders_v2.sql',
         'snapshot_s202_before.sql',
-        'check_s202_after.sql'
+        'check_s202_after.sql',
+        'prepare_s203_fixture.sql',
+        'snapshot_s203_before.sql',
+        'check_s203_after.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -112,6 +114,16 @@ try {
     Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre014_restore
     Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre014_restore /tmp/pre014.dump
     Invoke-CheckedDocker @compose @psql -d fleet_ci_pre014_restore -c 'DO $$ BEGIN IF to_regclass(''public.order_status_history'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name=''orders'' AND column_name=''legacy_order'') THEN RAISE EXCEPTION ''Restore is not pre-014''; END IF; END $$;' -f /tmp/check_v1_migration_fixture.sql -f /tmp/test_schema_migration.sql -f /tmp/test_business_schema.sql
+
+    Write-Host 'Backing up and applying 015 to the post-014 fixture'
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/prepare_s203_fixture.sql
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre015.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s203_before.sql -f /docker-entrypoint-initdb.d/015_gps_current.sql -f /tmp/check_s203_after.sql -f /tmp/test_orders_v2.sql
+
+    Write-Host 'Restoring the pre-015 backup into a separate disposable database'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre015_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre015_restore /tmp/pre015.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre015_restore -c 'DO $$ BEGIN IF to_regclass(''public.driver_positions_current'') IS NOT NULL OR (SELECT count(*) FROM driver_positions) <> 3 OR (SELECT count(*) FROM alerts) <> 1 OR (SELECT count(*) FROM driver_metrics) <> 1 THEN RAISE EXCEPTION ''Restore is not pre-015''; END IF; END $$;' -f /tmp/test_orders_v2.sql
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

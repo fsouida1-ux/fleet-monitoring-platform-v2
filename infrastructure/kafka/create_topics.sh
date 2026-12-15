@@ -16,6 +16,7 @@ REPLICATION_FACTOR=1
 ORDERS_RETENTION_MS=604800000
 GPS_RETENTION_MS=259200000
 GPS_LEGACY_RETENTION_MS=172800000
+DLQ_RETENTION_MS=2592000000 # 30 days
 
 
 fail() {
@@ -83,6 +84,7 @@ extract_retention() {
 ensure_topic() {
     topic="$1"
     expected_retention="$2"
+    retention_mode="${3:-exact}"
 
     echo "[INFO] Initializing $topic..."
 
@@ -119,7 +121,14 @@ ensure_topic() {
         current_retention=$(extract_retention "$description")
     fi
 
-    if [ "$current_retention" != "$expected_retention" ]; then
+    if [ "$retention_mode" = "minimum" ]; then
+        case "$current_retention" in
+            -1) ;; # Unlimited retention also meets the minimum.
+            ''|*[!0-9]*) fail "$topic: invalid retention.ms=${current_retention:-missing}" ;;
+            *) [ "$current_retention" -ge "$expected_retention" ] ||
+                fail "$topic: retention.ms must be at least $expected_retention" ;;
+        esac
+    elif [ "$current_retention" != "$expected_retention" ]; then
         fail "$topic: expected retention.ms=$expected_retention, got ${current_retention:-missing}"
     fi
 
@@ -129,5 +138,9 @@ ensure_topic() {
 
 ensure_topic "orders-events" "$ORDERS_RETENTION_MS"
 ensure_topic "gps-events" "$GPS_RETENTION_MS"
+ensure_topic "orders-events-dlq-ops" "$DLQ_RETENTION_MS" minimum
+ensure_topic "gps-events-dlq-ops" "$DLQ_RETENTION_MS" minimum
+ensure_topic "orders-events-dlq-analytics" "$DLQ_RETENTION_MS" minimum
+ensure_topic "gps-events-dlq-analytics" "$DLQ_RETENTION_MS" minimum
 
 echo "[OK] All required Kafka topics are ready."

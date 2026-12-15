@@ -124,3 +124,31 @@ def get_metrics_interval_seconds() -> int:
 def get_outbox_poll_interval_seconds() -> int:
     """Intervalle de lecture de l'Outbox, en secondes."""
     return _get_positive_int("OUTBOX_POLL_INTERVAL_SECONDS", 2)
+
+
+def get_consumer_retry_settings():
+    """Read S3.02 consumer settings (three retry delays, then health check)."""
+    from delivery_shared.retry_policy import RetrySettings
+
+    try:
+        delays = tuple(float(part) for part in
+                       os.getenv("CONSUMER_RETRY_DELAYS_SECONDS", "1,2,4").split(","))
+        if len(delays) != 3:
+            raise ValueError("Exactly three event retry delays required")
+        return RetrySettings(
+            event_delays=delays,
+            jitter_ratio=float(os.getenv("CONSUMER_RETRY_JITTER_RATIO", "0.2")),
+            infrastructure_initial=float(os.getenv("CONSUMER_INFRA_INITIAL_SECONDS", "1")),
+            infrastructure_cap=float(os.getenv("CONSUMER_INFRA_MAX_SECONDS", "60")),
+        )
+    except ValueError as exc:
+        raise ConfigurationError("Invalid consumer retry settings") from exc
+
+
+
+def get_consumer_db_timeouts():
+    lock = _get_positive_int("CONSUMER_DB_LOCK_TIMEOUT_MS", 2000)
+    statement = _get_positive_int("CONSUMER_DB_STATEMENT_TIMEOUT_MS", 10000)
+    if lock > statement or statement > 60000:
+        raise ConfigurationError("Consumer DB timeouts must satisfy 0 < lock <= statement <= 60000")
+    return lock, statement

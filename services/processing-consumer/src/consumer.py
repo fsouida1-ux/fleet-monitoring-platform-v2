@@ -16,18 +16,29 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from kafka import KafkaConsumer
+from kafka import KafkaConsumer, KafkaProducer, TopicPartition
+from kafka.errors import KafkaError
+from kafka.structs import OffsetAndMetadata
 import psycopg2
 
 from delivery_shared.config import (
     get_postgres_dsn,
     get_kafka_bootstrap_servers,
+    get_consumer_retry_settings,
+    get_consumer_db_timeouts,
 )
 from validation import validate_gps_event, validate_order_event, valid_event_id
 from cleaning import clean_gps_event
 from gps_quality import is_impossible_jump
 
 from delivery_shared.shutdown import ShutdownController
+from delivery_shared.kafka_producer import idempotent_producer_options
+from delivery_shared.dlq import dlq_topic
+from delivery_shared.retry_policy import (
+    InfrastructureUnavailable, PermanentEventError, ProcessingStopped,
+    infrastructure_delay, safe_failure_description,
+)
+from dlq_runtime import handle_record
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -48,7 +59,6 @@ def build_consumer() -> KafkaConsumer:
         enable_auto_commit=False,
         consumer_timeout_ms=1000,
         auto_offset_reset="earliest",
-        value_deserializer=lambda v: json.loads(v.decode("utf-8")),
     )
 
 
@@ -69,19 +79,22 @@ def _quarantine_payload(event: object) -> str:
 
 
 def _reject_event(conn, topic: str, event: object, reason: str) -> bool:
-    event_id = valid_event_id(event)
-    logger.warning("Événement invalide [%s, id=%r]: %s", topic, event_id, reason)
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO invalid_events (event_id, topic, raw_payload, reason)
-            VALUES (%s, %s, %s, %s)
-            """,
-            (event_id, topic, _quarantine_payload(event), reason),
-        )
-    # Une exception SQL remonte au consumer ; aucun succès ni commit Kafka.
-    conn.commit()
-    return True
+    # Existing domain validation, now surfaced to the raw-record DLQ layer.
+    # GPS_JUMP still uses the separate atomic PostgreSQL quarantine.
+    version = event.get("schema_version") if isinstance(event, dict) else None
+    supported = (2,) if topic == GPS_TOPIC else (1, 2)
+    version_present = isinstance(event, dict) and "schema_version" in event
+    code = ("UNSUPPORTED_SCHEMA" if version_present and
+            (type(version) is not int or version not in supported)
+            else "INVALID_EVENT")
+    raise PermanentEventError(code, reason)
+
+
+def build_dlq_producer():
+    return KafkaProducer(
+        bootstrap_servers=get_kafka_bootstrap_servers(),
+        **idempotent_producer_options(),
+    )
 
 
 def process_gps_event(conn, event: object) -> bool:
@@ -214,42 +227,139 @@ def process_message(conn, topic: str, event: object) -> bool:
     elif topic == ORDERS_TOPIC:
         return process_order_event(conn, event)
     else:
-        logger.warning("Topic inconnu, événement ignoré: %s (%s)", topic, event)
-        return True
+        raise RuntimeError("Unexpected source topic")
+
+
+def dependencies_healthy(conn, source_topic):
+    """Check PostgreSQL and actual Kafka partition end offsets.
+
+    A fresh non-group client prevents cached metadata or an ambiguous
+    AdminClient response shape from making the health decision.
+    This read-only probe never joins a group or commits an offset.
+    """
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1")
+        postgres_ok = cur.fetchone() == (1,)
+    conn.rollback()
+    if not postgres_ok:
+        logger.warning("PostgreSQL health check did not return 1")
+        return False
+
+    required = (source_topic, dlq_topic(source_topic, "ops"))
+    reader = KafkaConsumer(
+        bootstrap_servers=get_kafka_bootstrap_servers(),
+        group_id=None, enable_auto_commit=False,
+    )
+    try:
+        partitions = []
+        for topic in required:
+            ids = reader.partitions_for_topic(topic)
+            if not ids:
+                logger.warning("Kafka health: no partitions for %s", topic)
+                return False
+            partitions.extend(TopicPartition(topic, p) for p in sorted(ids))
+        ends = reader.end_offsets(partitions)
+        healthy = set(ends) == set(partitions) and all(
+            type(offset) is int and offset >= 0 for offset in ends.values()
+        )
+        if not healthy:
+            logger.warning("Kafka health: incomplete or invalid partition end offsets")
+        return healthy
+    finally:
+        reader.close(autocommit=False)
+
+
+def commit_record(consumer, message):
+    """Advance only this fully handled source record. S3.03 adds rebalance handling."""
+    tp = TopicPartition(message.topic, message.partition)
+    if tp not in consumer.assignment():
+        raise InfrastructureUnavailable("Source partition no longer assigned")
+    # Kafka-python versions use 2 or 3 offset metadata fields.
+    fields = OffsetAndMetadata._fields
+    if fields == ("offset", "metadata", "leader_epoch"):
+        metadata = OffsetAndMetadata(message.offset + 1, "", -1)
+    elif fields == ("offset", "metadata"):
+        metadata = OffsetAndMetadata(message.offset + 1, "")
+    else:
+        raise RuntimeError("Unsupported OffsetAndMetadata layout")
+    consumer.commit({tp: metadata})
+
+
+def process_session(consumer, conn, producer, shutdown, settings, on_progress):
+    while not shutdown.is_requested():
+        for message in consumer:
+            if shutdown.is_requested():
+                return
+            handle_record(
+                conn, producer, message, group=CONSUMER_GROUP,
+                process=process_message, identify=valid_event_id,
+                dependencies_healthy=lambda topic: dependencies_healthy(conn, topic),
+                wait=shutdown.wait, settings=settings,
+            )
+            commit_record(consumer, message)
+            on_progress()
+
+
+def close_resources(consumer, conn, producer):
+    # Cleanup errors must never turn a failed source record into success.
+    for resource, close in (
+        (consumer, lambda: consumer.close(autocommit=False)),
+        (producer, lambda: producer.close(timeout=5)),
+        (conn, lambda: conn.close()),
+    ):
+        if resource is not None:
+            try:
+                close()
+            except Exception as exc:
+                logger.warning("Resource close failed: %s", safe_failure_description(exc))
 
 
 def main():
     shutdown = ShutdownController()
     shutdown.install()
-    consumer = build_consumer()
+    settings = get_consumer_retry_settings()
+    lock_timeout, statement_timeout = get_consumer_db_timeouts()
+    failures = 0
 
-    try:
-        conn = psycopg2.connect(get_postgres_dsn())
+    def on_progress():
+        nonlocal failures
+        failures = 0
+
+    while not shutdown.is_requested():
+        consumer = conn = producer = None
+        retry = False
         try:
-            logger.info("Processing Consumer démarré, écoute sur '%s' et '%s'...", GPS_TOPIC, ORDERS_TOPIC)
-
-            while not shutdown.is_requested():
-                for message in consumer:
-                    if shutdown.is_requested():
-                        break
-
-                    event = message.value
-                    # DEBUG plutôt que INFO : utile en investigation ponctuelle,
-                    # mais trop verbeux pour tourner en continu sur un flux GPS
-                    # haute fréquence (section 4 du cahier des charges).
-                    logger.debug("Message reçu [%s]: %s", message.topic, event)
-
-                    success = process_message(conn, message.topic, event)
-
-                    if success:
-                        consumer.commit()
-                        logger.info("Offset committé (%s, event_id=%s)", message.topic, valid_event_id(event))
+            conn = psycopg2.connect(
+                get_postgres_dsn(), connect_timeout=5,
+                options=f"-c lock_timeout={lock_timeout} -c statement_timeout={statement_timeout}",
+            )
+            consumer = build_consumer()
+            producer = build_dlq_producer()
+            logger.info("Operational consumer started")
+            process_session(consumer, conn, producer, shutdown, settings, on_progress)
+        except ProcessingStopped:
+            break
+        except (InfrastructureUnavailable, KafkaError, psycopg2.Error, ConnectionError) as exc:
+            if consumer is not None:
+                try:
+                    consumer.pause(*consumer.assignment())
+                except Exception:
+                    pass
+            # Release the consumer without committing the held message. Rejoin
+            # with the same group after backoff, replaying the pending offset.
+            # Full partition-local pause/heartbeat coordination is S3.03.
+            failures += 1
+            retry = True
+            # All InfrastructureUnavailable messages are controlled internally.
+            # Log the decision and safe underlying exception type, not SQL/DSNs.
+            detail = str(exc) if isinstance(exc, InfrastructureUnavailable) else safe_failure_description(exc)
+            cause = safe_failure_description(exc.__cause__) if exc.__cause__ else "none"
+            logger.error("Infrastructure unavailable; source pending: %s; cause=%s", detail, cause)
         finally:
-            conn.close()
-    finally:
-        logger.info("Arrêt du Processing Consumer...")
-        consumer.close(autocommit=False)
-        logger.info("Processing Consumer arrêté.")
+            close_resources(consumer, conn, producer)
+
+        if retry and shutdown.wait(infrastructure_delay(failures, settings)):
+            break
 
 
 if __name__ == "__main__":

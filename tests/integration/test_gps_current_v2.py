@@ -4,6 +4,7 @@ from uuid import uuid4
 import psycopg2
 import pytest
 from consumer import process_gps_event
+from delivery_shared.retry_policy import PermanentEventError
 from delivery_shared.config import get_postgres_dsn
 
 
@@ -25,8 +26,10 @@ def test_gps_current_history_and_atomicity():
     try:
         first, latest, late = make(), make(5, speed_kmh=160), make(2)
         jump, invalid, failing = make(6, latitude=34), make(7, speed_kmh=251), make(8)
-        for data in (first, latest, late, latest, jump, jump, invalid):
+        for data in (first, latest, late, latest, jump, jump):
             assert process_gps_event(conn, data)
+        with pytest.raises(PermanentEventError, match="speed_kmh"):
+            process_gps_event(conn, invalid)
         with conn.cursor() as cur:
             cur.execute('SELECT event_id,unknown_driver FROM driver_positions_current WHERE driver_id=%s',(driver,))
             assert cur.fetchone() == (latest['event_id'], True)
@@ -37,7 +40,7 @@ def test_gps_current_history_and_atomicity():
             cur.execute('SELECT reason,count(*) FROM invalid_events WHERE event_id=%s GROUP BY reason',(jump['event_id'],))
             assert cur.fetchone() == ('GPS_JUMP', 1)
             cur.execute('SELECT count(*) FROM invalid_events WHERE event_id=%s',(invalid['event_id'],))
-            assert cur.fetchone()[0] == 1
+            assert cur.fetchone()[0] == 0
             # Unknown IDs must also be usable by the existing metrics aggregation.
             cur.execute('''INSERT INTO driver_metrics(driver_id,window_start,window_end,gps_events_count)
                 VALUES (%s,now(),now(),3)''',(driver,))

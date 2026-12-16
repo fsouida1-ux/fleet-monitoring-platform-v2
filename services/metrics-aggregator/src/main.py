@@ -8,16 +8,15 @@ peuvent PAS être détectées au fil de l'eau (absence, délai).
 
 Section 7 du cahier des charges.
 """
-import json
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from db import get_connection
 from delivery_shared.config import (
     get_driver_inactive_minutes,
-    get_delivery_delay_minutes,
     get_metrics_interval_seconds,
 )
+from delivery_shared.alerts import scan_driver_alerts, scan_delivery_alerts
 from delivery_shared.shutdown import ShutdownController
 
 logging.basicConfig(
@@ -42,40 +41,6 @@ def compute_driver_metrics(cur, window_start, window_end):
     )
     logger.info("driver_metrics : %s ligne(s) insérée(s)", cur.rowcount)
 
-
-def scan_driver_inactive(cur, inactive_threshold_minutes):
-    """Détecte les livreurs inactifs et crée une alerte — une seule par épisode d'inactivité."""
-    cur.execute(
-        """
-        WITH last_positions AS (
-            SELECT driver_id, event_time AS last_seen
-            FROM driver_positions_current
-        )
-        SELECT lp.driver_id, lp.last_seen
-        FROM last_positions lp
-        WHERE lp.last_seen < now() - (%s || ' minutes')::interval
-          AND NOT EXISTS (
-              SELECT 1 FROM alerts a
-              WHERE a.driver_id = lp.driver_id
-                AND a.alert_type = 'DRIVER_INACTIVE'
-                AND a.created_at > lp.last_seen
-          )
-        """,
-        (inactive_threshold_minutes,),
-    )
-    inactive_drivers = cur.fetchall()
-
-    for driver_id, last_seen in inactive_drivers:
-        cur.execute(
-            "INSERT INTO alerts (alert_type, driver_id, details) VALUES (%s, %s, %s)",
-            ("DRIVER_INACTIVE", driver_id, json.dumps({"last_seen": last_seen.isoformat()})),
-        )
-        logger.info(
-            "Alerte DRIVER_INACTIVE créée — driver_id=%s, dernière position: %s",
-            driver_id, last_seen,
-        )
-
-    return len(inactive_drivers)
 
 def compute_delivery_metrics(cur, window_start, window_end):
     """Agrège orders sur la fenêtre [window_start, window_end).
@@ -122,55 +87,14 @@ def compute_delivery_metrics(cur, window_start, window_end):
         round(avg_delivery_min, 2) if avg_delivery_min is not None else None,
     )
 
-def scan_delivery_delay(cur, delay_threshold_minutes):
-    """Détecte les commandes bloquées en IN_TRANSIT trop longtemps.
-
-    Même principe que scan_driver_inactive() : une seule alerte par épisode
-    de retard (NOT EXISTS comparé à updated_at, pas une alerte à chaque cycle).
-    """
-    cur.execute(
-        """
-        SELECT o.order_id, o.driver_id, o.updated_at
-        FROM orders o
-        WHERE o.status = 'IN_TRANSIT'
-          AND o.updated_at < now() - (%s || ' minutes')::interval
-          AND NOT EXISTS (
-              SELECT 1 FROM alerts a
-              WHERE a.order_id = o.order_id
-                AND a.alert_type = 'DELIVERY_DELAY'
-                AND a.created_at > o.updated_at
-          )
-        """,
-        (delay_threshold_minutes,),
-    )
-    delayed_orders = cur.fetchall()
-
-    for order_id, driver_id, updated_at in delayed_orders:
-        cur.execute(
-            "INSERT INTO alerts (alert_type, driver_id, order_id, details) VALUES (%s, %s, %s, %s)",
-            (
-                "DELIVERY_DELAY",
-                driver_id,
-                order_id,
-                json.dumps({"stuck_since": updated_at.isoformat()}),
-            ),
-        )
-        logger.info(
-            "Alerte DELIVERY_DELAY créée — order_id=%s, en IN_TRANSIT depuis %s",
-            order_id, updated_at,
-        )
-
-    return len(delayed_orders)
-
 def run_cycle(
     interval_seconds: int,
     inactive_threshold_minutes: int,
-    delay_threshold_minutes: int,
 ):
     conn = get_connection()
 
     try:
-        window_end = datetime.utcnow()
+        window_end = datetime.now(timezone.utc)
         window_start = window_end - timedelta(
             seconds=interval_seconds
         )
@@ -183,10 +107,10 @@ def run_cycle(
             )
 
             compute_driver_metrics(cur, window_start, window_end)
-            scan_driver_inactive(cur, inactive_threshold_minutes)
+            scan_driver_alerts(cur, window_end, inactive_threshold_minutes)
 
             compute_delivery_metrics(cur, window_start, window_end)
-            scan_delivery_delay(cur, delay_threshold_minutes)
+            scan_delivery_alerts(cur, window_end)
 
         conn.commit()
         logger.info("Cycle terminé")
@@ -205,7 +129,6 @@ def main():
     shutdown.install()
     interval_seconds = get_metrics_interval_seconds()
     inactive_threshold_minutes = get_driver_inactive_minutes()
-    delay_threshold_minutes = get_delivery_delay_minutes()
 
     logger.info(
         "Metrics Aggregator démarré (intervalle = %ss)",
@@ -217,7 +140,6 @@ def main():
             run_cycle(
                 interval_seconds,
                 inactive_threshold_minutes,
-                delay_threshold_minutes,
             )
 
         except Exception:

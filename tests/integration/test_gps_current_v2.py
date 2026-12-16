@@ -63,6 +63,7 @@ def test_gps_current_history_and_atomicity():
         conn.rollback()
         with conn.cursor() as cur:
             cur.execute('ALTER TABLE driver_positions_current DROP CONSTRAINT IF EXISTS test_s203_failure')
+            cur.execute('DELETE FROM alert_state_changes WHERE alert_id IN (SELECT alert_id FROM alerts WHERE driver_id=%s)', (driver,))
             for table in ('driver_positions_current','driver_positions','driver_metrics','alerts'):
                 cur.execute(f'DELETE FROM {table} WHERE driver_id=%s',(driver,))
             for table in ('processed_events','invalid_events'):

@@ -33,6 +33,7 @@ from validation import validate_gps_event, validate_order_event, valid_event_id
 from cleaning import clean_gps_event
 from gps_quality import is_impossible_jump
 
+from delivery_shared.alerts import apply_gps_alerts
 from delivery_shared.shutdown import ShutdownController
 from delivery_shared.kafka_producer import idempotent_producer_options
 from delivery_shared.dlq import dlq_topic
@@ -174,10 +175,9 @@ def process_gps_event(conn, event: object) -> bool:
                     WHERE EXCLUDED.event_time > driver_positions_current.event_time""", values)
                 if unknown:
                     logger.info("UNKNOWN_DRIVER driver_id=%s event_id=%s", driver, event_id)
-                if cleaned["speed"] > SPEED_THRESHOLD_KMH:
-                    cur.execute("""INSERT INTO alerts(alert_type,driver_id,details) VALUES (%s,%s,%s)""",
-                        ("ANOMALOUS_SPEED", driver, json.dumps({"speed": cleaned["speed"],
-                          "threshold": SPEED_THRESHOLD_KMH, "event_id": event_id})))
+                if previous is None or cleaned["recorded_at"] > previous[2]:
+                    apply_gps_alerts(cur, driver, event_id, cleaned["speed"],
+                                     datetime.now(timezone.utc), SPEED_THRESHOLD_KMH)
         conn.commit()
         return True
     except Exception:

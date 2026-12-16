@@ -67,7 +67,9 @@ try {
         'snapshot_s303_before.sql',
         'check_s303_after.sql',
         'check_s303_restore.sql',
-        'test_processed_event_groups.sql'
+        'test_processed_event_groups.sql',
+        'snapshot_s304_before.sql',
+        'check_s304_after.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -150,6 +152,15 @@ try {
     Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre017_restore
     Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre017_restore /tmp/pre017.dump
     Invoke-CheckedDocker @compose @psql -d fleet_ci_pre017_restore -f /tmp/check_s303_restore.sql
+
+    Write-Host 'Backing up and applying 018 to the post-017 fixture'
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre018.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s304_before.sql -f /docker-entrypoint-initdb.d/018_operational_alerts.sql -f /tmp/check_s304_after.sql
+
+    Write-Host 'Restoring the pre-018 backup'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre018_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre018_restore /tmp/pre018.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre018_restore -c 'DO $$ BEGIN IF to_regclass(''public.alert_state_changes'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''alerts'' AND column_name=''alert_id'') OR (SELECT count(*) FROM alerts) <> 1 THEN RAISE EXCEPTION ''Restore is not pre-018''; END IF; END $$;'
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

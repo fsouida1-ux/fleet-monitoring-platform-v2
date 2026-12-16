@@ -96,7 +96,7 @@ Accès une fois démarré :
 racine-du-projet/
 ├── .github/workflows/ci.yml           # GitHub Actions : non-régression
 ├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
-├── infrastructure/postgres/          # SQL 001 à 016 ; init et migration
+├── infrastructure/postgres/          # SQL 001 à 018 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -217,3 +217,17 @@ appliquer la migration 017 après 016, services arrêtés et sauvegarde vérifi�
 puis déployer le consumer compatible. Voir [S3.03](docs/sprint-3/S3.03-reliable-consumers-offsets.md)
 pour les garanties, limites et procédures. Acceptation réelle isolée :
 `./scripts/test-s303-smoke.ps1` depuis PowerShell.
+
+### Alertes opérationnelles (S3.04)
+
+Les alertes V2 sont des épisodes déterministes avec un seul état actif par
+type et entité et un historique dans `alert_state_changes`. Le consumer
+gère la vitesse et la reprise GPS dans la transaction métier ; les scans
+détectent l'inactivité, les échéances `promised_at` et l'expiration des
+épisodes. La migration 018 conserve les alertes historiques sans inventer
+leur cycle de vie. Sur une base existante, appliquer 018 après 017 avec
+les services arrêtés et une sauvegarde vérifiée, puis déployer consumer et
+metrics-aggregator compatibles. Les scans restent temporairement dans
+metrics-aggregator jusqu'à S3.05. Voir
+[S3.04](docs/sprint-3/S3.04-operational-alerts.md) pour les règles, tests et
+limites. Acceptation réelle isolée : `./scripts/test-s304-smoke.ps1`.

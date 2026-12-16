@@ -72,7 +72,7 @@ def test_non_jsonb_payload_retained_as_text(consumer_module, db, event):
 def test_valid_message_keeps_existing_writes(consumer_module, db, topic, event, expected_writes):
     conn, cur = db
     if topic == "gps-events":
-        cur.fetchone.side_effect = [("event-id",), None, (False,)]
+        cur.fetchone.side_effect = [("event-id",), None, (False,), None, None]
         expected_writes = [*expected_writes, "driver_positions_current"]
     assert consumer_module.process_message(conn, topic, event)
     sql = [call.args[0] for call in cur.execute.call_args_list if "INSERT INTO" in call.args[0]]

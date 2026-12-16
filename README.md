@@ -155,7 +155,7 @@ Protocole exécuté (section 13 du cahier des charges technique) :
 
 **Résultat :** les événements non committés ont été rejoués par Kafka depuis le dernier offset committé, et **zéro doublon** créé — ni dans `processed_events` (contrainte `UNIQUE(event_id)`), ni dans `driver_positions`. 60/60 événements traités au total.
 
-La contrainte `ON CONFLICT (event_id) DO NOTHING` sur `processed_events` et l’écriture métier dans **la même transaction PostgreSQL** protègent contre les doublons pour les événements GPS valides rejoués avec le même identifiant. Le test automatisé couvre l’idempotence en base ; le crash réel reste un test manuel V1. Cela ne constitue pas une garantie exactly-once de bout en bout.
+Depuis S3.03, la clé de déduplication est `(consumer_group, event_id)` (migration 017) ; le test de crash V1 ci-dessus reste historique. La contrainte `ON CONFLICT (consumer_group, event_id) DO NOTHING` sur `processed_events` et l’écriture métier dans **la même transaction PostgreSQL** protègent contre les doublons pour les événements GPS valides rejoués avec le même identifiant. Le test automatisé couvre l’idempotence en base ; le crash réel reste un test manuel V1. Cela ne constitue pas une garantie exactly-once de bout en bout.
 
 ## Dashboard
 
@@ -206,3 +206,14 @@ migration 016 après 015 avec les services arrêtés et une sauvegarde vérifié
 Voir [S3.02](docs/sprint-3/S3.02-error-handling-dlq.md) pour les paramètres,
 la trace durable, les limites et le runbook. Test réel isolé :
 `./scripts/test-s302-smoke.ps1`.
+
+### Fiabilité de la consommation Kafka (S3.03)
+
+Le consumer opérationnel sépare polling et traitement ; il suspend une
+partition tant que son événement n'est pas durablement traité ou confirmé
+en DLQ. Les rebalances invalident les travaux d'une ancienne affectation ;
+le rejeu conserve l'idempotence métier. Sur une installation existante,
+appliquer la migration 017 après 016, services arrêtés et sauvegarde vérifiée,
+puis déployer le consumer compatible. Voir [S3.03](docs/sprint-3/S3.03-reliable-consumers-offsets.md)
+pour les garanties, limites et procédures. Acceptation réelle isolée :
+`./scripts/test-s303-smoke.ps1` depuis PowerShell.

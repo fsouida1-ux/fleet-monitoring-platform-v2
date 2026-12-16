@@ -15,9 +15,11 @@ message Kafka ne soit publié. Le consumer ne réécrit jamais orders ; il conse
 import json
 import logging
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 
-from kafka import KafkaConsumer, KafkaProducer, TopicPartition
+from kafka import KafkaConsumer, KafkaProducer, TopicPartition, ConsumerRebalanceListener
 from kafka.errors import KafkaError
+from kafka.coordinator.assignors.range import RangePartitionAssignor
 from kafka.structs import OffsetAndMetadata
 import psycopg2
 
@@ -39,6 +41,7 @@ from delivery_shared.retry_policy import (
     infrastructure_delay, safe_failure_description,
 )
 from dlq_runtime import handle_record
+from partition_loop import AssignmentTracker, PartitionLoop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -50,16 +53,41 @@ CONSUMER_GROUP = "delivery-processing-group"
 SPEED_THRESHOLD_KMH = 130.0
 
 
-def build_consumer() -> KafkaConsumer:
-    return KafkaConsumer(
-        GPS_TOPIC,
-        ORDERS_TOPIC,
+class RebalanceListener(ConsumerRebalanceListener):
+    """Callbacks run on the Kafka IO thread. Never block or commit here."""
+    def __init__(self, tracker):
+        self.tracker = tracker
+
+    def on_partitions_revoked(self, revoked):
+        self.tracker.revoked(revoked)
+        logger.info("S303 revoked: %s", revoked)
+
+    def on_partitions_lost(self, lost):
+        self.on_partitions_revoked(lost)
+
+    def on_partitions_assigned(self, assigned):
+        self.tracker.assigned(assigned)
+        logger.info("S303 assigned: %s", assigned)
+
+
+def build_consumer(tracker) -> KafkaConsumer:
+    consumer = KafkaConsumer(
         bootstrap_servers=get_kafka_bootstrap_servers(),
         group_id=CONSUMER_GROUP,
         enable_auto_commit=False,
-        consumer_timeout_ms=1000,
         auto_offset_reset="earliest",
+        max_poll_records=1,
+        max_poll_interval_ms=300000,
+        partition_assignment_strategy=[RangePartitionAssignor],
     )
+    try:
+        consumer.subscribe(
+            [GPS_TOPIC, ORDERS_TOPIC], listener=RebalanceListener(tracker),
+        )
+    except Exception:
+        consumer.close(autocommit=False, timeout_ms=5000)
+        raise
+    return consumer
 
 
 def _quarantine_payload(event: object) -> str:
@@ -110,9 +138,9 @@ def process_gps_event(conn, event: object) -> bool:
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                INSERT INTO processed_events (event_id, event_type) VALUES (%s, %s)
-                ON CONFLICT (event_id) DO NOTHING RETURNING event_id
-                """, (event_id, event.get("event_type", "GPS_UPDATE")))
+                INSERT INTO processed_events (consumer_group, event_id, event_type) VALUES (%s, %s, %s)
+                ON CONFLICT (consumer_group, event_id) DO NOTHING RETURNING event_id
+                """, (CONSUMER_GROUP, event_id, event.get("event_type", "GPS_UPDATE")))
             if cur.fetchone() is None:
                 conn.rollback()
                 return True
@@ -168,12 +196,12 @@ def process_order_event(conn, event: object) -> bool:
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO processed_events (event_id, event_type)
-            VALUES (%s, %s)
-            ON CONFLICT (event_id) DO NOTHING
+            INSERT INTO processed_events (consumer_group, event_id, event_type)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (consumer_group, event_id) DO NOTHING
             RETURNING event_id
             """,
-            (event_id, event.get("event_type", "ORDER_UNKNOWN")),
+            (CONSUMER_GROUP, event_id, event.get("event_type", "ORDER_UNKNOWN")),
         )
         inserted = cur.fetchone()
 
@@ -248,7 +276,8 @@ def dependencies_healthy(conn, source_topic):
     required = (source_topic, dlq_topic(source_topic, "ops"))
     reader = KafkaConsumer(
         bootstrap_servers=get_kafka_bootstrap_servers(),
-        group_id=None, enable_auto_commit=False,
+        group_id=None, enable_auto_commit=False, request_timeout_ms=15000,
+        session_timeout_ms=10000, heartbeat_interval_ms=3000,
     )
     try:
         partitions = []
@@ -258,7 +287,7 @@ def dependencies_healthy(conn, source_topic):
                 logger.warning("Kafka health: no partitions for %s", topic)
                 return False
             partitions.extend(TopicPartition(topic, p) for p in sorted(ids))
-        ends = reader.end_offsets(partitions)
+        ends = reader.end_offsets(partitions, timeout_ms=10000)
         healthy = set(ends) == set(partitions) and all(
             type(offset) is int and offset >= 0 for offset in ends.values()
         )
@@ -266,11 +295,11 @@ def dependencies_healthy(conn, source_topic):
             logger.warning("Kafka health: incomplete or invalid partition end offsets")
         return healthy
     finally:
-        reader.close(autocommit=False)
+        reader.close(autocommit=False, timeout_ms=5000)
 
 
 def commit_record(consumer, message):
-    """Advance only this fully handled source record. S3.03 adds rebalance handling."""
+    """Advance only this fully handled source record, with a bounded call."""
     tp = TopicPartition(message.topic, message.partition)
     if tp not in consumer.assignment():
         raise InfrastructureUnavailable("Source partition no longer assigned")
@@ -282,28 +311,59 @@ def commit_record(consumer, message):
         metadata = OffsetAndMetadata(message.offset + 1, "")
     else:
         raise RuntimeError("Unsupported OffsetAndMetadata layout")
-    consumer.commit({tp: metadata})
+    consumer.commit({tp: metadata}, timeout_ms=5000)
 
 
-def process_session(consumer, conn, producer, shutdown, settings, on_progress):
-    while not shutdown.is_requested():
-        for message in consumer:
-            if shutdown.is_requested():
-                return
+class RecordWorker:
+    """Own PostgreSQL and DLQ producer exclusively in the single worker thread."""
+    def __init__(self, shutdown, settings):
+        self.shutdown = shutdown
+        self.settings = settings
+        self.lock_timeout, self.statement_timeout = get_consumer_db_timeouts()
+        self.conn = None
+        self.producer = None
+
+    def close(self):
+        close_resources(None, self.conn, self.producer)
+        self.conn = self.producer = None
+
+    def __call__(self, message, cancelled):
+        def wait(seconds):
+            # The loop sets cancelled on revoke or session shutdown.
+            return self.shutdown.is_requested() or cancelled.wait(seconds) or self.shutdown.is_requested()
+
+        if self.shutdown.is_requested() or cancelled.is_set():
+            raise ProcessingStopped("Record cancelled before processing")
+        try:
+            if self.conn is None:
+                self.conn = psycopg2.connect(
+                    get_postgres_dsn(), connect_timeout=5,
+                    options=f"-c lock_timeout={self.lock_timeout} -c statement_timeout={self.statement_timeout}",
+                )
+            if self.producer is None:
+                self.producer = build_dlq_producer()
+            if self.shutdown.is_requested() or cancelled.is_set():
+                raise ProcessingStopped("Record cancelled before processing")
             handle_record(
-                conn, producer, message, group=CONSUMER_GROUP,
+                self.conn, self.producer, message, group=CONSUMER_GROUP,
                 process=process_message, identify=valid_event_id,
-                dependencies_healthy=lambda topic: dependencies_healthy(conn, topic),
-                wait=shutdown.wait, settings=settings,
+                dependencies_healthy=lambda topic: dependencies_healthy(self.conn, topic),
+                wait=wait, settings=self.settings,
             )
-            commit_record(consumer, message)
-            on_progress()
+        except (InfrastructureUnavailable, KafkaError, psycopg2.Error, ConnectionError) as exc:
+            self.close()  # reconnect on the next eligible record, not the poll loop
+            if isinstance(exc, InfrastructureUnavailable):
+                raise
+            raise InfrastructureUnavailable("Worker dependency unavailable") from exc
+        except ProcessingStopped:
+            self.close()
+            raise
 
 
 def close_resources(consumer, conn, producer):
     # Cleanup errors must never turn a failed source record into success.
     for resource, close in (
-        (consumer, lambda: consumer.close(autocommit=False)),
+        (consumer, lambda: consumer.close(autocommit=False, timeout_ms=5000)),
         (producer, lambda: producer.close(timeout=5)),
         (conn, lambda: conn.close()),
     ):
@@ -318,7 +378,6 @@ def main():
     shutdown = ShutdownController()
     shutdown.install()
     settings = get_consumer_retry_settings()
-    lock_timeout, statement_timeout = get_consumer_db_timeouts()
     failures = 0
 
     def on_progress():
@@ -326,37 +385,36 @@ def main():
         failures = 0
 
     while not shutdown.is_requested():
-        consumer = conn = producer = None
+        consumer = None
         retry = False
+        tracker = AssignmentTracker()
+        worker = RecordWorker(shutdown, settings)
         try:
-            conn = psycopg2.connect(
-                get_postgres_dsn(), connect_timeout=5,
-                options=f"-c lock_timeout={lock_timeout} -c statement_timeout={statement_timeout}",
-            )
-            consumer = build_consumer()
-            producer = build_dlq_producer()
+            consumer = build_consumer(tracker)
             logger.info("Operational consumer started")
-            process_session(consumer, conn, producer, shutdown, settings, on_progress)
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="business") as executor:
+                loop = PartitionLoop(
+                    consumer, tracker, executor, worker, commit_record,
+                    settings, shutdown, on_progress,
+                )
+                try:
+                    loop.run()
+                finally:
+                    # Worker close runs on its owning thread after any active task.
+                    loop.cancel()
+                    executor.submit(worker.close).result()
         except ProcessingStopped:
             break
         except (InfrastructureUnavailable, KafkaError, psycopg2.Error, ConnectionError) as exc:
-            if consumer is not None:
-                try:
-                    consumer.pause(*consumer.assignment())
-                except Exception:
-                    pass
-            # Release the consumer without committing the held message. Rejoin
-            # with the same group after backoff, replaying the pending offset.
-            # Full partition-local pause/heartbeat coordination is S3.03.
+            # Broker/poll/commit errors: ownership uncertain, close without commit.
+            # PostgreSQL/DLQ errors in the worker instead back off by partition.
             failures += 1
             retry = True
-            # All InfrastructureUnavailable messages are controlled internally.
-            # Log the decision and safe underlying exception type, not SQL/DSNs.
-            detail = str(exc) if isinstance(exc, InfrastructureUnavailable) else safe_failure_description(exc)
-            cause = safe_failure_description(exc.__cause__) if exc.__cause__ else "none"
-            logger.error("Infrastructure unavailable; source pending: %s; cause=%s", detail, cause)
+            logger.error("Consumer session pending: %s; cause=%s",
+                         safe_failure_description(exc),
+                         safe_failure_description(exc.__cause__) if exc.__cause__ else "none")
         finally:
-            close_resources(consumer, conn, producer)
+            close_resources(consumer, None, None)
 
         if retry and shutdown.wait(infrastructure_delay(failures, settings)):
             break

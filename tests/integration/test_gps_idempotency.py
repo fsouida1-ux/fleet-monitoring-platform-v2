@@ -2,7 +2,7 @@
 Test d'intégration — idempotence de process_gps_event() (section 6.3).
 
 Contrairement à tests/unit/, ce test a besoin d'une vraie connexion
-PostgreSQL : il vérifie que la contrainte UNIQUE(event_id) sur
+PostgreSQL : il vérifie que la contrainte PRIMARY KEY (consumer_group, event_id) sur
 processed_events, combinée à la transaction unique de la section 6.3,
 empêche réellement un doublon en base — pas seulement en théorie.
 
@@ -19,7 +19,7 @@ import psycopg2
 import pytest
 
 from delivery_shared.config import get_postgres_dsn
-from consumer import process_gps_event
+from consumer import CONSUMER_GROUP, process_gps_event
 
 DRIVER_ID = 2100301  # identifiant de test isolé, volontairement inconnu
 
@@ -60,7 +60,16 @@ def test_duplicate_gps_event_creates_no_duplicate_row(db_conn):
         "timestamp": event_timestamp,
     }
 
+    other_group = "s303-test-independent-group"
     try:
+        # Un autre groupe peut avoir déjà enregistré cet identifiant.
+        # Il ne doit pas empêcher le traitement par le groupe opérationnel.
+        with db_conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO processed_events(consumer_group,event_id,event_type) VALUES (%s,%s,%s)",
+                (other_group, event_id, "GPS_UPDATE"),
+            )
+        db_conn.commit()
         # 1er traitement : doit réussir et écrire une position.
         result_1 = process_gps_event(db_conn, event)
         assert result_1 is True
@@ -72,10 +81,10 @@ def test_duplicate_gps_event_creates_no_duplicate_row(db_conn):
 
         with db_conn.cursor() as cur:
             cur.execute(
-                "SELECT COUNT(*) FROM processed_events WHERE event_id = %s",
+                "SELECT consumer_group FROM processed_events WHERE event_id = %s ORDER BY consumer_group",
                 (event_id,),
             )
-            assert cur.fetchone()[0] == 1
+            assert cur.fetchall() == [(g,) for g in sorted((CONSUMER_GROUP, other_group))]
 
             # Identification par recorded_at (précision microseconde,
             # dérivé du timestamp ISO 8601 unique à ce test) plutôt que
@@ -92,9 +101,11 @@ def test_duplicate_gps_event_creates_no_duplicate_row(db_conn):
             assert cur.fetchone()[0] == 1
 
     finally:
+        db_conn.rollback()
         with db_conn.cursor() as cur:
             cur.execute(
-                "DELETE FROM processed_events WHERE event_id = %s", (event_id,)
+                "DELETE FROM processed_events WHERE event_id = %s AND consumer_group IN (%s,%s)",
+                (event_id, CONSUMER_GROUP, other_group)
             )
             cur.execute("DELETE FROM driver_positions_current WHERE driver_id = %s", (DRIVER_ID,))
             cur.execute(

@@ -79,6 +79,9 @@ def test_valid_message_keeps_existing_writes(consumer_module, db, topic, event, 
     assert len(sql) == len(expected_writes)
     for statement, table in zip(sql, expected_writes):
         assert f"INSERT INTO {table}" in statement
+    dedup = cur.execute.call_args_list[0].args
+    assert "ON CONFLICT (consumer_group, event_id) DO NOTHING" in dedup[0]
+    assert dedup[1][:2] == (consumer_module.CONSUMER_GROUP, event["event_id"])
     conn.commit.assert_called_once_with()
 
 
@@ -92,38 +95,17 @@ def test_duplicate_still_has_no_business_effect(consumer_module, db, topic, even
     conn.commit.assert_not_called()
 
 
-@pytest.mark.parametrize("failure", [False, True])
-def test_offset_only_after_handled_record(consumer_module, db, monkeypatch, failure):
-    conn, _ = db
+def test_commit_record_explicit_next_offset(consumer_module):
     kafka = MagicMock()
-    message = SimpleNamespace(topic="gps-events", partition=2, offset=17, value=b"bad")
-    kafka.__iter__.return_value = iter([message])
-    shutdown = MagicMock()
-    shutdown.is_requested.side_effect = [False, False, True]
-    calls = []
-
-    def handle(*args, **kwargs):
-        if failure:
-            raise InfrastructureUnavailable("DLQ or storage unavailable")
-        calls.append("durable")
-
-    monkeypatch.setattr(consumer_module, "handle_record", handle)
-    kafka.assignment.return_value = {consumer_module.TopicPartition("gps-events", 2)}
-    kafka.commit.side_effect = lambda offsets: calls.append(offsets)
-
-    if failure:
-        with pytest.raises(InfrastructureUnavailable):
-            consumer_module.process_session(kafka, conn, MagicMock(), shutdown,
-                                            RetrySettings(), lambda: None)
-        kafka.commit.assert_not_called()
-    else:
-        consumer_module.process_session(kafka, conn, MagicMock(), shutdown,
-                                        RetrySettings(), lambda: None)
-        assert calls[0] == "durable"
-        kafka.commit.assert_called_once()
-        offsets = calls[1]
-        assert list(offsets) == [consumer_module.TopicPartition("gps-events", 2)]
-        assert list(offsets.values())[0].offset == 18
+    tp = consumer_module.TopicPartition("gps-events", 2)
+    kafka.assignment.return_value = {tp}
+    message = SimpleNamespace(topic="gps-events", partition=2, offset=17)
+    consumer_module.commit_record(kafka, message)
+    kafka.commit.assert_called_once()
+    offsets = kafka.commit.call_args.args[0]
+    assert list(offsets) == [tp]
+    assert offsets[tp].offset == 18
+    assert kafka.commit.call_args.kwargs == {"timeout_ms": 5000}
 
 
 def test_no_commit_for_revoked_partition(consumer_module):
@@ -170,10 +152,48 @@ def test_dependency_health_probes_real_partition_offsets(consumer_module, db, mo
         factory.assert_not_called()
     else:
         factory.assert_called_once_with(bootstrap_servers=["broker:9092"],
-                                        group_id=None, enable_auto_commit=False)
-        reader.close.assert_called_once_with(autocommit=False)
+                                        group_id=None, enable_auto_commit=False, request_timeout_ms=15000,
+                                        session_timeout_ms=10000, heartbeat_interval_ms=3000)
+        reader.close.assert_called_once_with(autocommit=False, timeout_ms=5000)
         if scenario == "missing_topic":
             reader.end_offsets.assert_not_called()
         else:
-            reader.end_offsets.assert_called_once_with(partitions)
+            reader.end_offsets.assert_called_once_with(partitions, timeout_ms=10000)
     reader.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_record_worker_owned_resources_and_reconnect(consumer_module, monkeypatch, failure):
+    from threading import Event
+    shutdown = MagicMock()
+    shutdown.is_requested.return_value = False
+    conn, conn2 = MagicMock(), MagicMock()
+    producer, producer2 = MagicMock(), MagicMock()
+    connect = MagicMock(side_effect=[conn, conn2])
+    factory = MagicMock(side_effect=[producer, producer2])
+    monkeypatch.setattr(consumer_module, "get_postgres_dsn", lambda: "test")
+    monkeypatch.setattr(consumer_module, "get_consumer_db_timeouts", lambda: (2000, 10000))
+    monkeypatch.setattr(consumer_module.psycopg2, "connect", connect)
+    monkeypatch.setattr(consumer_module, "build_dlq_producer", factory)
+    handle = MagicMock()
+    if failure:
+        handle.side_effect = [InfrastructureUnavailable("test outage"), None]
+    monkeypatch.setattr(consumer_module, "handle_record", handle)
+    worker = consumer_module.RecordWorker(shutdown, RetrySettings())
+    record = SimpleNamespace(topic="gps-events", partition=0, offset=1)
+    try:
+        if failure:
+            with pytest.raises(InfrastructureUnavailable):
+                worker(record, Event())
+            conn.close.assert_called_once()
+            producer.close.assert_called_once_with(timeout=5)
+        else:
+            worker(record, Event())
+        worker(record, Event())
+        assert connect.call_count == (2 if failure else 1)
+        assert factory.call_count == (2 if failure else 1)
+        assert handle.call_args.args[:2] == ((conn2, producer2) if failure else (conn, producer))
+        assert handle.call_args.kwargs["group"] == consumer_module.CONSUMER_GROUP
+    finally:
+        worker.close()
+    (conn2 if failure else conn).close.assert_called_once()

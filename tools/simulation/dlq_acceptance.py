@@ -156,7 +156,7 @@ def nominal():
                         "DLQ trace does not match confirmed message")
             cur.execute("SELECT count(*) FROM invalid_events WHERE reason='GPS_JUMP' AND consumer_group IS NULL")
             require(cur.fetchone()[0] == 1, "GPS_JUMP did not remain in business quarantine")
-            cur.execute("SELECT event_id FROM processed_events WHERE event_id LIKE 's302-%' ORDER BY event_id")
+            cur.execute("SELECT event_id FROM processed_events WHERE consumer_group=%s AND event_id LIKE %s ORDER BY event_id", (GROUP, "s302-%"))
             require([r[0] for r in cur.fetchall()] == ["s302-gps-jump", "s302-gps-ok", "s302-order-ok"],
                     "Unexpected business effects")
             cur.execute("SELECT event_id FROM driver_positions WHERE driver_id=%s", (GPS_DRIVER,))

@@ -124,6 +124,7 @@ services:
       CONSUMER_INFRA_MAX_SECONDS: "${CONSUMER_INFRA_MAX_SECONDS:-60}"
       CONSUMER_DB_LOCK_TIMEOUT_MS: "${CONSUMER_DB_LOCK_TIMEOUT_MS:-2000}"
       CONSUMER_DB_STATEMENT_TIMEOUT_MS: "${CONSUMER_DB_STATEMENT_TIMEOUT_MS:-10000}"
+    stop_grace_period: 45s
     restart: unless-stopped
 
   # PostgreSQL Outbox publisher

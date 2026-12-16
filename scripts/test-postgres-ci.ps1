@@ -63,7 +63,11 @@ try {
         'snapshot_s203_before.sql',
         'check_s203_after.sql',
         'snapshot_s302_before.sql',
-        'check_s302_after.sql'
+        'check_s302_after.sql',
+        'snapshot_s303_before.sql',
+        'check_s303_after.sql',
+        'check_s303_restore.sql',
+        'test_processed_event_groups.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -72,7 +76,7 @@ try {
     $psql = @('exec', '-T', 'postgres', 'psql', '-X', '-U', $env:POSTGRES_USER, '-v', 'ON_ERROR_STOP=1')
 
     Write-Host 'Testing fresh database initialization and Outbox'
-    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_orders_v2.sql
+    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_orders_v2.sql -f /tmp/test_processed_event_groups.sql
 
     Write-Host 'Running Python integration tests against fresh database'
     & python -m pytest tests/integration -v
@@ -136,6 +140,16 @@ try {
     Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre016_restore
     Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre016_restore /tmp/pre016.dump
     Invoke-CheckedDocker @compose @psql -d fleet_ci_pre016_restore -c 'DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''invalid_events'' AND column_name=''consumer_group'') OR NOT EXISTS (SELECT 1 FROM invalid_events WHERE event_id=''s302-historical-rejection'' AND raw_payload->>''legacy'' = ''true'') THEN RAISE EXCEPTION ''Restore is not pre-016''; END IF; END $$;'
+
+    Write-Host 'Backing up and applying 017 to the post-016 fixture'
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s303_before.sql
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre017.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /docker-entrypoint-initdb.d/017_processed_events_groups.sql -f /tmp/check_s303_after.sql -f /tmp/test_processed_event_groups.sql
+
+    Write-Host 'Restoring the pre-017 backup'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre017_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre017_restore /tmp/pre017.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre017_restore -f /tmp/check_s303_restore.sql
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

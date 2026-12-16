@@ -21,11 +21,11 @@ def database_state(conn):
             'on_time',(SELECT count(*) FROM orders WHERE NOT legacy_order AND status='DELIVERED' AND delivered_at<=promised_at),
             'late',(SELECT count(*) FROM orders WHERE NOT legacy_order AND status='DELIVERED' AND delivered_at>promised_at),
             'cancelled',(SELECT count(*) FROM orders WHERE NOT legacy_order AND status='CANCELLED'),
-            'drivers',(SELECT count(*) FROM drivers WHERE name LIKE 'SIM-S204-%' AND vehicle_type IS NOT NULL),
+            'drivers',(SELECT count(*) FROM drivers WHERE name LIKE 'SIM-S204-%%' AND vehicle_type IS NOT NULL),
             'outbox',(SELECT count(*) FROM outbox_events),
             'pending',(SELECT count(*) FROM outbox_events WHERE NOT published),
             'missing_processed',(SELECT count(*) FROM outbox_events e WHERE NOT EXISTS
-                (SELECT 1 FROM processed_events p WHERE p.event_id=e.payload->>'event_id')),
+                (SELECT 1 FROM processed_events p WHERE p.consumer_group=%(group)s AND p.event_id=e.payload->>'event_id')),
             'history',(SELECT count(*) FROM order_status_history),
             'history_mismatches',(SELECT count(*) FROM outbox_events e WHERE NOT EXISTS
                 (SELECT 1 FROM order_status_history h WHERE h.order_id=e.aggregateid::integer AND h.event_seq=e.event_seq
@@ -39,7 +39,7 @@ def database_state(conn):
             'gps',(SELECT count(*) FROM driver_positions),
             'gps_current',(SELECT count(*) FROM driver_positions_current),
             'gps_missing_processed',(SELECT count(*) FROM driver_positions g WHERE NOT EXISTS
-                (SELECT 1 FROM processed_events p WHERE p.event_id=g.event_id)),
+                (SELECT 1 FROM processed_events p WHERE p.consumer_group=%(group)s AND p.event_id=g.event_id)),
             'gps_bad_metadata',(SELECT count(*) FROM driver_positions WHERE schema_version<>2 OR event_id IS NULL
                 OR gps_accuracy_m IS NULL OR produced_at IS NULL OR received_at IS NULL OR unknown_driver IS DISTINCT FROM false
                 OR recorded_at>produced_at OR produced_at>received_at),
@@ -47,8 +47,8 @@ def database_state(conn):
                 FULL JOIN driver_positions_current c USING(driver_id) WHERE p.at IS DISTINCT FROM c.event_time OR NOT EXISTS
                 (SELECT 1 FROM driver_positions h WHERE h.driver_id=c.driver_id AND h.event_id=c.event_id AND h.recorded_at=c.event_time)),
             'invalid',(SELECT count(*) FROM invalid_events),
-            'processed',(SELECT count(*) FROM processed_events),
-            'replay_order',(SELECT min(order_id) FROM orders WHERE NOT legacy_order AND status='DELIVERED'))''')
+            'processed',(SELECT count(*) FROM processed_events WHERE consumer_group=%(group)s),
+            'replay_order',(SELECT min(order_id) FROM orders WHERE NOT legacy_order AND status='DELIVERED'))''', {'group': GROUP})
         return cur.fetchone()[0]
 
 
@@ -56,7 +56,7 @@ def order_fingerprint(conn):
     """Compare exact logical rows, not just row counts (no active writer during replay)."""
     result = {}
     with conn.cursor() as cur:
-        for table,key in [('orders','order_id'),('outbox_events','id'),('order_status_history','order_id,event_seq'),('processed_events','event_id'),('driver_positions','id'),('driver_positions_current','driver_id'),('invalid_events','id')]:
+        for table,key in [('orders','order_id'),('outbox_events','id'),('order_status_history','order_id,event_seq'),('processed_events','consumer_group,event_id'),('driver_positions','id'),('driver_positions_current','driver_id'),('invalid_events','id')]:
             cur.execute(f"SELECT md5(coalesce(string_agg(to_jsonb(t)::text, E'\\n' ORDER BY {key}),'')) FROM {table} t")
             result[table]=cur.fetchone()[0]
     return result

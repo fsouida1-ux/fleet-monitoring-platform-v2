@@ -24,7 +24,7 @@ try {
     Write-Host "=== 1. ISOLATED PROJECT: $project ==="
     D @compose config --quiet
     $started=$true
-    D @compose up -d --build --wait --wait-timeout 180 postgres kafka kafka-init db-producer processing-consumer metrics-aggregator
+    D @compose up -d --build --wait --wait-timeout 180 postgres kafka kafka-init db-producer processing-consumer metrics-aggregator scheduled-jobs-core
     D @compose build historical-generator fault-injector
     $end=[DateTimeOffset]::UtcNow.AddDays(-1)
     $start=$end.AddDays(-1)
@@ -49,8 +49,8 @@ try {
     D @compose stop order-simulator gps-simulator
     D @compose run --rm --no-deps -T --entrypoint python historical-generator acceptance.py --live
     Write-Host '=== 6. CLEAN SHUTDOWN ==='
-    D @compose stop processing-consumer db-producer metrics-aggregator
-    foreach ($service in @('order-simulator','gps-simulator','processing-consumer','db-producer','metrics-aggregator')) {
+    D @compose stop processing-consumer db-producer metrics-aggregator scheduled-jobs-core
+    foreach ($service in @('order-simulator','gps-simulator','processing-consumer','db-producer','metrics-aggregator','scheduled-jobs-core')) {
         $id=(D @compose ps -a -q $service)
         if (-not $id) { throw "Missing container: $service" }
         $state=(D inspect --format '{{.State.Status}}|{{.State.ExitCode}}|{{.RestartCount}}' $id)
@@ -63,7 +63,7 @@ catch {
     Write-Host '=== FAILURE DIAGNOSTICS (before cleanup) ===' -ForegroundColor Red
     if ($started) {
         & docker @compose exec -T postgres psql -X -U test_user -d fleet_s204 -c "SELECT topic,reason,count(*) FROM invalid_events GROUP BY topic,reason ORDER BY topic,reason;" -c "SELECT event_id,reason,raw_payload FROM invalid_events ORDER BY id LIMIT 30;"
-        & docker @compose logs --tail 60 order-simulator gps-simulator processing-consumer db-producer metrics-aggregator
+        & docker @compose logs --tail 60 order-simulator gps-simulator processing-consumer db-producer metrics-aggregator scheduled-jobs-core
         & docker @compose ps -a
     }
     throw

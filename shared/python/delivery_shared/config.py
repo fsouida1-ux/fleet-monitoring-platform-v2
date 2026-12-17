@@ -152,3 +152,38 @@ def get_consumer_db_timeouts():
     if lock > statement or statement > 60000:
         raise ConfigurationError("Consumer DB timeouts must satisfy 0 < lock <= statement <= 60000")
     return lock, statement
+
+def get_alert_scan_interval_seconds() -> int:
+    return _get_positive_int("ALERT_SCAN_INTERVAL_SECONDS", 60)
+
+
+def get_speed_expiry_minutes() -> int:
+    return _get_positive_int("ANOMALOUS_SPEED_EXPIRY_MINUTES", 10)
+
+
+def get_lag_interval_seconds() -> int:
+    return _get_positive_int("LAG_COLLECTION_INTERVAL_SECONDS", 60)
+
+
+def get_cdc_interval_seconds() -> int:
+    return _get_positive_int("CDC_COLLECTION_INTERVAL_SECONDS", 60)
+
+
+def get_threshold_interval_seconds() -> int:
+    return _get_positive_int("TECHNICAL_THRESHOLD_INTERVAL_SECONDS", 60)
+
+
+def get_technical_thresholds():
+    from delivery_shared.technical_thresholds import Thresholds
+    return Thresholds(
+        lag_limit=_get_positive_int("TECHNICAL_LAG_LIMIT", 1000),
+        lag_seconds=_get_positive_int("TECHNICAL_LAG_DURATION_SECONDS", 300),
+        cdc_down_seconds=_get_positive_int("TECHNICAL_CDC_DOWN_SECONDS", 120),
+        wal_limit_bytes=_get_positive_int("TECHNICAL_WAL_LIMIT_BYTES", 1_000_000_000),
+        lag_interval=get_lag_interval_seconds(),
+        cdc_interval=get_cdc_interval_seconds(),
+    )
+
+
+def get_consumer_metrics_interval_seconds() -> int:
+    return _get_positive_int("CONSUMER_METRICS_INTERVAL_SECONDS", 30)

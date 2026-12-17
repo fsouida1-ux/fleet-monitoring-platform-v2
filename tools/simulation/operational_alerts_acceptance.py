@@ -109,8 +109,8 @@ def verify_scans(conn, reader, producer, all_events):
 
     wait_for("one inactivity and two overdue orders", active, timeout=30)
     # Wait for two additional real aggregator cycles, without sleeping minutes.
-    cycles = query(conn,"SELECT count(*) FROM delivery_metrics")[0][0]
-    wait_for("two repeated scans", lambda: query(conn,"SELECT count(*) FROM delivery_metrics")[0][0]
+    cycles = query(conn,"SELECT count(*) FROM technical.pipeline_metrics WHERE metric_name='job_execution' AND tags->>'job'='alert_scan' AND tags->>'status'='SUCCESS'")[0][0]
+    wait_for("two repeated scans", lambda: query(conn,"SELECT count(*) FROM technical.pipeline_metrics WHERE metric_name='job_execution' AND tags->>'job'='alert_scan' AND tags->>'status'='SUCCESS'")[0][0]
              >= cycles+2, timeout=30)
     require(len(by_type(conn,d,"DRIVER_INACTIVE")) == 1, "Inactivity must be per driver")
     for identity in ids:
@@ -147,8 +147,8 @@ def verify_scans(conn, reader, producer, all_events):
     fresh = driver(conn,"S304 fresh assignment")
     timestamp = now()-timedelta(seconds=1)
     fresh_oid = order(conn,fresh,93403,timestamp,timestamp,now()+timedelta(minutes=30))
-    cycles = query(conn,"SELECT count(*) FROM delivery_metrics")[0][0]
-    wait_for("fresh assignment scanned",lambda: query(conn,"SELECT count(*) FROM delivery_metrics")[0][0]
+    cycles = query(conn,"SELECT count(*) FROM technical.pipeline_metrics WHERE metric_name='job_execution' AND tags->>'job'='alert_scan' AND tags->>'status'='SUCCESS'")[0][0]
+    wait_for("fresh assignment scanned",lambda: query(conn,"SELECT count(*) FROM technical.pipeline_metrics WHERE metric_name='job_execution' AND tags->>'job'='alert_scan' AND tags->>'status'='SUCCESS'")[0][0]
              >= cycles+2,timeout=30)
     require(not by_type(conn,fresh,"DRIVER_INACTIVE"),"Fresh assignment falsely inactive")
     query(conn,"UPDATE orders SET status='CANCELLED',cancellation_reason='TEST' WHERE order_id=%s",(fresh_oid,))

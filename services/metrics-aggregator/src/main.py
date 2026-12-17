@@ -3,8 +3,8 @@ Metrics Aggregator — service indépendant tournant en boucle.
 
 Contrairement au Processing Consumer, ce service ne lit PAS Kafka.
 Il scanne périodiquement l'état stocké en PostgreSQL pour calculer
-des métriques agrégées et détecter des situations anormales qui ne
-peuvent PAS être détectées au fil de l'eau (absence, délai).
+des métriques agrégées historiques du MVP. Les scans d'alertes sont
+désormais effectués par scheduled-jobs-core.
 
 Section 7 du cahier des charges.
 """
@@ -13,10 +13,8 @@ from datetime import datetime, timedelta, timezone
 
 from db import get_connection
 from delivery_shared.config import (
-    get_driver_inactive_minutes,
     get_metrics_interval_seconds,
 )
-from delivery_shared.alerts import scan_driver_alerts, scan_delivery_alerts
 from delivery_shared.shutdown import ShutdownController
 
 logging.basicConfig(
@@ -89,7 +87,6 @@ def compute_delivery_metrics(cur, window_start, window_end):
 
 def run_cycle(
     interval_seconds: int,
-    inactive_threshold_minutes: int,
 ):
     conn = get_connection()
 
@@ -107,10 +104,8 @@ def run_cycle(
             )
 
             compute_driver_metrics(cur, window_start, window_end)
-            scan_driver_alerts(cur, window_end, inactive_threshold_minutes)
 
             compute_delivery_metrics(cur, window_start, window_end)
-            scan_delivery_alerts(cur, window_end)
 
         conn.commit()
         logger.info("Cycle terminé")
@@ -128,7 +123,6 @@ def main():
     shutdown = ShutdownController()
     shutdown.install()
     interval_seconds = get_metrics_interval_seconds()
-    inactive_threshold_minutes = get_driver_inactive_minutes()
 
     logger.info(
         "Metrics Aggregator démarré (intervalle = %ss)",
@@ -139,7 +133,6 @@ def main():
         try:
             run_cycle(
                 interval_seconds,
-                inactive_threshold_minutes,
             )
 
         except Exception:

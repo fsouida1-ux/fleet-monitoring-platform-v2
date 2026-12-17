@@ -23,6 +23,10 @@ def test_order_history_gap_replay_and_atomicity(caplog):
         with caplog.at_level(logging.WARNING):
             assert process_order_event(conn,events[2])
         assert 'seq_gap' in caplog.text
+        with conn.cursor() as cur:
+            cur.execute("""SELECT value,tags->>'event_id' FROM technical.pipeline_metrics
+                WHERE metric_name='seq_gap' AND tags->>'order_id'=%s""", (str(oid),))
+            assert cur.fetchall() == [(2.0, events[2]['event_id'])]
         assert process_order_event(conn,events[0])
         assert process_order_event(conn,events[0])
         with conn.cursor() as cur:
@@ -52,6 +56,7 @@ def test_order_history_gap_replay_and_atomicity(caplog):
         if oid is not None:
             with conn.cursor() as cur:
                 cur.execute("ALTER TABLE order_status_history DROP CONSTRAINT IF EXISTS test_s202_failure")
+                cur.execute("DELETE FROM technical.pipeline_metrics WHERE metric_name='seq_gap' AND tags->>'order_id'=%s", (str(oid),))
                 cur.execute("DELETE FROM order_status_history WHERE order_id=%s",(oid,))
                 cur.execute("DELETE FROM processed_events WHERE event_id=ANY(%s)",([e['event_id'] for e in events],))
                 cur.execute("DELETE FROM outbox_events WHERE aggregateid=%s",(str(oid),))

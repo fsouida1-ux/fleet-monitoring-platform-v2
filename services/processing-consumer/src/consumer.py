@@ -28,12 +28,15 @@ from delivery_shared.config import (
     get_kafka_bootstrap_servers,
     get_consumer_retry_settings,
     get_consumer_db_timeouts,
+    get_consumer_metrics_interval_seconds,
 )
 from validation import validate_gps_event, validate_order_event, valid_event_id
 from cleaning import clean_gps_event
 from gps_quality import is_impossible_jump
 
 from delivery_shared.alerts import apply_gps_alerts
+from delivery_shared.pipeline_metrics import emit_metric
+from delivery_shared.consumer_metrics import ConsumerMetrics, notify_counter
 from delivery_shared.shutdown import ShutdownController
 from delivery_shared.kafka_producer import idempotent_producer_options
 from delivery_shared.dlq import dlq_topic
@@ -126,7 +129,7 @@ def build_dlq_producer():
     )
 
 
-def process_gps_event(conn, event: object) -> bool:
+def process_gps_event(conn, event: object, *, observer=None) -> bool:
     """Validate and persist GPS effects atomically; offsets follow commit."""
     received = datetime.now(timezone.utc)
     is_valid, reason = validate_gps_event(event)
@@ -144,6 +147,7 @@ def process_gps_event(conn, event: object) -> bool:
                 """, (CONSUMER_GROUP, event_id, event.get("event_type", "GPS_UPDATE")))
             if cur.fetchone() is None:
                 conn.rollback()
+                notify_counter(observer, "messages_duplicate", GPS_TOPIC)
                 return True
 
             # Serialize same-driver comparisons even when no current row exists.
@@ -151,7 +155,8 @@ def process_gps_event(conn, event: object) -> bool:
             cur.execute("""SELECT latitude,longitude,event_time,gps_accuracy_m
                 FROM driver_positions_current WHERE driver_id=%s""", (driver,))
             previous = cur.fetchone()
-            if is_impossible_jump(cleaned, previous):
+            quarantined = is_impossible_jump(cleaned, previous)
+            if quarantined:
                 cur.execute("""INSERT INTO invalid_events(event_id,topic,raw_payload,reason)
                     VALUES (%s,%s,%s,%s)""", (event_id, GPS_TOPIC, _quarantine_payload(event), "GPS_JUMP"))
                 logger.warning("GPS_JUMP driver_id=%s event_id=%s", driver, event_id)
@@ -179,13 +184,14 @@ def process_gps_event(conn, event: object) -> bool:
                     apply_gps_alerts(cur, driver, event_id, cleaned["speed"],
                                      datetime.now(timezone.utc), SPEED_THRESHOLD_KMH)
         conn.commit()
+        notify_counter(observer, "messages_rejected" if quarantined else "messages_written", GPS_TOPIC)
         return True
     except Exception:
         conn.rollback()
         raise
 
 
-def process_order_event(conn, event: object) -> bool:
+def process_order_event(conn, event: object, *, observer=None) -> bool:
     """Historique et déduplication atomiques ; orders reste la source de vérité."""
     is_valid, reason = validate_order_event(event)
     if not is_valid:
@@ -208,6 +214,7 @@ def process_order_event(conn, event: object) -> bool:
         if inserted is None:
             logger.warning("Doublon détecté (processed_events), ignoré: %s", event_id)
             conn.rollback()
+            notify_counter(observer, "messages_duplicate", ORDERS_TOPIC)
             return True
 
         # Historical unversioned messages already have their authoritative history
@@ -238,9 +245,13 @@ def process_order_event(conn, event: object) -> bool:
                 """, (event["order_id"],))
             maximum, count = cur.fetchone()
             if maximum != count:
+                emit_metric(cur, "seq_gap", maximum - count,
+                            {"consumer_group": CONSUMER_GROUP, "order_id": event["order_id"],
+                             "event_id": event_id, "max_seq": maximum, "observed_count": count}, "WARNING")
                 logger.warning("seq_gap order_id=%s max=%s count=%s", event["order_id"], maximum, count)
 
     conn.commit()
+    notify_counter(observer, "messages_written", ORDERS_TOPIC)
     logger.info(
         "Événement order traité: order_id=%s type=%s status=%s",
         event.get("order_id"), event.get("event_type"), event.get("status"),
@@ -248,12 +259,12 @@ def process_order_event(conn, event: object) -> bool:
     return True
 
 
-def process_message(conn, topic: str, event: object) -> bool:
+def process_message(conn, topic: str, event: object, *, observer=None) -> bool:
     """Dispatch selon le topic Kafka — métadonnée fiable, pas déduite du contenu."""
     if topic == GPS_TOPIC:
-        return process_gps_event(conn, event)
+        return process_gps_event(conn, event, observer=observer)
     elif topic == ORDERS_TOPIC:
-        return process_order_event(conn, event)
+        return process_order_event(conn, event, observer=observer)
     else:
         raise RuntimeError("Unexpected source topic")
 
@@ -316,9 +327,10 @@ def commit_record(consumer, message):
 
 class RecordWorker:
     """Own PostgreSQL and DLQ producer exclusively in the single worker thread."""
-    def __init__(self, shutdown, settings):
+    def __init__(self, shutdown, settings, observer=None):
         self.shutdown = shutdown
         self.settings = settings
+        self.observer = observer
         self.lock_timeout, self.statement_timeout = get_consumer_db_timeouts()
         self.conn = None
         self.producer = None
@@ -346,7 +358,8 @@ class RecordWorker:
                 raise ProcessingStopped("Record cancelled before processing")
             handle_record(
                 self.conn, self.producer, message, group=CONSUMER_GROUP,
-                process=process_message, identify=valid_event_id,
+                process=lambda conn, topic, event: process_message(conn, topic, event, observer=self.observer),
+                identify=valid_event_id, observer=self.observer,
                 dependencies_healthy=lambda topic: dependencies_healthy(self.conn, topic),
                 wait=wait, settings=self.settings,
             )
@@ -374,10 +387,7 @@ def close_resources(consumer, conn, producer):
                 logger.warning("Resource close failed: %s", safe_failure_description(exc))
 
 
-def main():
-    shutdown = ShutdownController()
-    shutdown.install()
-    settings = get_consumer_retry_settings()
+def run_consumer(shutdown, settings, observer):
     failures = 0
 
     def on_progress():
@@ -388,14 +398,14 @@ def main():
         consumer = None
         retry = False
         tracker = AssignmentTracker()
-        worker = RecordWorker(shutdown, settings)
+        worker = RecordWorker(shutdown, settings, observer)
         try:
             consumer = build_consumer(tracker)
             logger.info("Operational consumer started")
             with ThreadPoolExecutor(max_workers=1, thread_name_prefix="business") as executor:
                 loop = PartitionLoop(
                     consumer, tracker, executor, worker, commit_record,
-                    settings, shutdown, on_progress,
+                    settings, shutdown, on_progress, observer=observer,
                 )
                 try:
                     loop.run()
@@ -416,8 +426,32 @@ def main():
         finally:
             close_resources(consumer, None, None)
 
-        if retry and shutdown.wait(infrastructure_delay(failures, settings)):
-            break
+        if retry:
+            if shutdown.wait(infrastructure_delay(failures, settings)):
+                break
+            notify_counter(observer, "session_retries", "session")
+
+
+def main():
+    shutdown = ShutdownController()
+    shutdown.install()
+    settings = get_consumer_retry_settings()
+    # Separate connection; never share the business connection or Kafka client.
+    metrics = ConsumerMetrics(
+        lambda: psycopg2.connect(get_postgres_dsn(), connect_timeout=3,
+                                 options="-c lock_timeout=500 -c statement_timeout=2000"),
+        CONSUMER_GROUP, get_consumer_metrics_interval_seconds(),
+    )
+    try:
+        metrics.start()
+    except RuntimeError as exc:
+        logger.error("Metrics thread unavailable error_type=%s", type(exc).__name__)
+        run_consumer(shutdown, settings, None)
+        return
+    try:
+        run_consumer(shutdown, settings, metrics.observe)
+    finally:
+        metrics.close()
 
 
 if __name__ == "__main__":

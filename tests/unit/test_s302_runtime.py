@@ -17,13 +17,14 @@ class TestRuntime(unittest.TestCase):
             topic="gps-events", partition=1, offset=42, key=b"4", value=b'{"driver_id":4}'
         )
         self.settings = RetrySettings(jitter_ratio=0)
+        self.observer = MagicMock()
 
     def handle(self):
         dlq_runtime.handle_record(
             self.conn, self.producer, self.message, group="ops",
             process=self.process, identify=lambda _: None,
             dependencies_healthy=self.health, wait=lambda _: False,
-            settings=self.settings,
+            settings=self.settings, observer=self.observer,
         )
 
     @patch.object(dlq_runtime, "persist_pending")
@@ -81,3 +82,23 @@ class TestRuntime(unittest.TestCase):
             self.handle()
         send.assert_called_once()
         confirm.assert_called_once()
+
+
+    @patch.object(dlq_runtime, "mark_confirmed")
+    @patch.object(dlq_runtime, "publish_envelope")
+    @patch.object(dlq_runtime, "persist_pending", return_value=({"error_code": "RETRY_EXHAUSTED"}, None))
+    @patch.object(dlq_runtime, "load_trace", return_value=None)
+    def test_retry_count_and_confirmed_rejection(self, load, persist, send, confirm):
+        self.process.side_effect = RuntimeError("event failed")
+        self.handle()
+        self.assertEqual(self.process.call_count, 4)
+        self.assertEqual([c.args for c in self.observer.call_args_list],
+                         [("event_retries", "gps-events")]*3+[("messages_rejected", "gps-events")])
+
+    @patch.object(dlq_runtime, "mark_confirmed", side_effect=InfrastructureUnavailable("db failed"))
+    @patch.object(dlq_runtime, "publish_envelope")
+    @patch.object(dlq_runtime, "load_trace", return_value=({"error_code": "INVALID_JSON"}, None))
+    def test_failed_confirmation_does_not_count_rejection(self, load, send, confirm):
+        with self.assertRaises(InfrastructureUnavailable):
+            self.handle()
+        self.observer.assert_not_called()

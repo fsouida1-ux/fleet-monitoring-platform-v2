@@ -8,7 +8,7 @@ $settings=@{
     POSTGRES_PORT="$PostgresPort"; KAFKA_PORT="$KafkaPort"
     CONSUMER_RETRY_DELAYS_SECONDS='1,2,4'; CONSUMER_RETRY_JITTER_RATIO='0'
     CONSUMER_INFRA_INITIAL_SECONDS='2'; CONSUMER_INFRA_MAX_SECONDS='4'
-    METRICS_INTERVAL_SECONDS='2'; DRIVER_INACTIVE_MINUTES='5'
+    METRICS_INTERVAL_SECONDS='2'; ALERT_SCAN_INTERVAL_SECONDS='2'; DRIVER_INACTIVE_MINUTES='5'
 }
 $previous=@{}
 $started=$false
@@ -25,13 +25,13 @@ try {
     Write-Host "=== 1. ISOLATED PROJECT: $project ==="
     D @compose config --quiet
     $started=$true
-    D @compose up -d --build --wait --wait-timeout 180 postgres kafka kafka-init processing-consumer metrics-aggregator
+    D @compose up -d --build --wait --wait-timeout 180 postgres kafka kafka-init processing-consumer metrics-aggregator scheduled-jobs-core
     D @compose build historical-generator
     Write-Host '=== 2. GPS EPISODES, INACTIVITY, DEADLINES AND EXPIRATION ==='
     D @compose run --rm --no-deps -T --entrypoint python historical-generator operational_alerts_acceptance.py --isolated
     Write-Host '=== 3. COOPERATIVE SHUTDOWN ==='
-    D @compose stop processing-consumer metrics-aggregator
-    foreach ($service in @('processing-consumer','metrics-aggregator')) {
+    D @compose stop processing-consumer metrics-aggregator scheduled-jobs-core
+    foreach ($service in @('processing-consumer','metrics-aggregator','scheduled-jobs-core')) {
         $id=(D @compose ps -a -q $service)
         $state=(D inspect --format '{{.State.Status}}|{{.State.ExitCode}}|{{.RestartCount}}' $id)
         Write-Host "${service}: $state"
@@ -41,7 +41,7 @@ try {
 }
 catch {
     if ($started) {
-        & docker @compose logs --tail 160 processing-consumer metrics-aggregator postgres
+        & docker @compose logs --tail 160 processing-consumer metrics-aggregator scheduled-jobs-core postgres
         & docker @compose ps -a
     }
     throw

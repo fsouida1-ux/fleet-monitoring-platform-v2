@@ -54,14 +54,27 @@ flowchart TB
     subgraph Analytics["metrics-aggregator (sleep 30s)"]
         direction TB
         AGG[Agrégations<br/>COUNT/AVG/SUM]
-        SCAN[Scans périodiques<br/>DRIVER_INACTIVE / DELIVERY_DELAY]
     end
 
     DP --> AGG
+    AGG --> DM[(delivery_metrics<br/>driver_metrics)]
+
+    subgraph Scheduler["scheduled-jobs-core (60s par défaut)"]
+        SCAN[Scans alertes et expiration]
+        LAG[Kafka AdminClient : offsets]
+        THR[Seuils techniques]
+        CDC[Mesures CDC indisponibles avant S5]
+    end
     PG_SRC --> SCAN
     DP --> SCAN
-    AGG --> DM[(delivery_metrics<br/>driver_metrics)]
     SCAN --> AL
+    Kafka -->|lecture seule| LAG
+    LAG --> PM[(technical.pipeline_metrics)]
+    CDC --> PM
+    PM --> THR
+    THR -->|alertes techniques| PM
+    Scheduler -->|audit jobs| PM
+    Processing -->|compteurs par lots indépendants| PM
 
     subgraph Reporting["reporting/views/"]
         VIEWS[["vw_delivery_summary<br/>vw_driver_activity<br/>vw_alert_summary"]]
@@ -78,3 +91,5 @@ flowchart TB
     style Processing fill:#1a3a5c,color:#fff
     style Analytics fill:#5c3a1a,color:#fff
 ```
+Les agrégations restent dans le service MVP metrics-aggregator. Les scans
+et le monitoring sont séparés dans scheduled-jobs-core depuis S3.05.

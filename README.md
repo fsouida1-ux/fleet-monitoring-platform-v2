@@ -35,6 +35,9 @@ GPS Simulator (generator → publisher) → Kafka (gps-events, clé driver_id)
     → commit manuel des offsets après traitement
 PostgreSQL → metrics-aggregator (intervalle configurable, 30 s par défaut)
     → SQL Views → Metabase
+PostgreSQL + Kafka AdminClient → scheduled-jobs-core (scans, lag, seuils)
+    → PostgreSQL (alerts, technical.pipeline_metrics)
+processing-consumer → compteurs asynchrones → technical.pipeline_metrics
 ```
 
 ## Stack technique
@@ -74,7 +77,7 @@ docker compose --profile core --profile tools up -d --build
 docker compose --profile core --profile tools ps -a
 ```
 
-Le profil `core` lance le pipeline opérationnel actuel (y compris DB Producer et Metrics Aggregator). Le profil `tools` ajoute Kafbat et Metabase, conservé comme interface MVP temporaire. Pour le pipeline seul : `docker compose --profile core up -d --build`. Utiliser les deux profils pour les outils et leurs dépendances.
+Le profil `core` lance le pipeline opérationnel actuel (y compris DB Producer, Metrics Aggregator et Scheduled Jobs Core). Le profil `tools` ajoute Kafbat et Metabase, conservé comme interface MVP temporaire. Pour le pipeline seul : `docker compose --profile core up -d --build`. Utiliser les deux profils pour les outils et leurs dépendances.
 
 Sur des volumes neufs, PostgreSQL initialise les tables et `kafka-init` crée ou vérifie les topics. Les services Python concernés attendent les healthchecks et la réussite de `kafka-init`. Les ports publiés sont liés à `127.0.0.1`. Les ports et intervalles sont configurables dans `.env` (non versionné). Le seuil GPS V2 est fixé à 130 km/h par le cahier V2.4.
 
@@ -96,7 +99,7 @@ Accès une fois démarré :
 racine-du-projet/
 ├── .github/workflows/ci.yml           # GitHub Actions : non-régression
 ├── scripts/test-postgres-ci.ps1       # Tests PostgreSQL isolés
-├── infrastructure/postgres/          # SQL 001 à 018 ; init et migration
+├── infrastructure/postgres/          # SQL 001 à 019 ; init et migration
 ├── infrastructure/kafka/             # Initialisation et vérification des topics
 ├── reporting/views/                  # Vues SQL pour Metabase, appliquées manuellement (isolées du schéma transactionnel)
 ├── shared/python/                    # Package partagé et dépendances verrouillées
@@ -109,7 +112,8 @@ racine-du-projet/
 │   ├── gps-simulator/                # Génère les positions GPS + publie sur gps-events (Producer intégré)
 │   ├── order-simulator/              # Fait avancer des commandes à travers leurs statuts
 │   ├── processing-consumer/          # Validation, déduplication, cleaning, écriture PostgreSQL, commit manuel
-│   └── metrics-aggregator/           # Boucle 30s : agrégations + scans périodiques (DRIVER_INACTIVE, DELIVERY_DELAY)
+│   ├── metrics-aggregator/           # Agrégations historiques MVP (30 s)
+│   └── scheduled-jobs-core/         # Scans alertes, lag Kafka, seuils techniques
 ├── tests/
 │   ├── conftest.py                   # Rend les modules des services importables depuis les tests
 │   ├── unit/                         # pytest — logique Python et mocks, sans services externes
@@ -227,7 +231,19 @@ détectent l'inactivité, les échéances `promised_at` et l'expiration des
 épisodes. La migration 018 conserve les alertes historiques sans inventer
 leur cycle de vie. Sur une base existante, appliquer 018 après 017 avec
 les services arrêtés et une sauvegarde vérifiée, puis déployer consumer et
-metrics-aggregator compatibles. Les scans restent temporairement dans
-metrics-aggregator jusqu'à S3.05. Voir
+metrics-aggregator compatibles. Les scans ont été transférés à scheduled-jobs-core en S3.05. Voir
 [S3.04](docs/sprint-3/S3.04-operational-alerts.md) pour les règles, tests et
 limites. Acceptation réelle isolée : `./scripts/test-s304-smoke.ps1`.
+
+### Ordonnanceur et monitoring (S3.05)
+
+Le service `scheduled-jobs-core` du profil core exécute les scans d'alertes,
+la collecte du lag Kafka et l'évaluation des seuils techniques. Les
+compteurs du consumer sont écrits par lots sur une connexion indépendante
+dans `technical.pipeline_metrics`, sans conditionner le commit Kafka.
+Les mesures CDC restent explicitement indisponibles jusqu'au Sprint 5.
+Sur un volume existant, appliquer 019 après 018, services arrêtés et
+sauvegarde vérifiée, puis déployer ensemble les images compatibles.
+Voir [S3.05](docs/sprint-3/S3.05-scheduled-jobs-monitoring.md) pour les
+paramètres, requêtes de diagnostic, tests, garanties et limites.
+Acceptation réelle isolée : `./scripts/test-s305-smoke.ps1`.

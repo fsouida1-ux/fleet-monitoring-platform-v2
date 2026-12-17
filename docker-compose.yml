@@ -78,7 +78,7 @@ services:
       kafka:
         condition: service_healthy
 
-  # Operational metrics and alerts
+  # Legacy operational aggregates
   metrics-aggregator:
     profiles: [core]
     build:
@@ -93,8 +93,40 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      DRIVER_INACTIVE_MINUTES: "${DRIVER_INACTIVE_MINUTES:-5}"
       METRICS_INTERVAL_SECONDS: "${METRICS_INTERVAL_SECONDS:-30}"
+    restart: unless-stopped
+
+  # Operational scheduler (alert scans and technical monitoring)
+  scheduled-jobs-core:
+    profiles: [core]
+    build:
+      context: .
+      dockerfile: services/scheduled-jobs-core/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      DRIVER_INACTIVE_MINUTES: "${DRIVER_INACTIVE_MINUTES:-5}"
+      ANOMALOUS_SPEED_EXPIRY_MINUTES: "${ANOMALOUS_SPEED_EXPIRY_MINUTES:-10}"
+      ALERT_SCAN_INTERVAL_SECONDS: "${ALERT_SCAN_INTERVAL_SECONDS:-60}"
+      LAG_COLLECTION_INTERVAL_SECONDS: "${LAG_COLLECTION_INTERVAL_SECONDS:-60}"
+      CDC_COLLECTION_INTERVAL_SECONDS: "${CDC_COLLECTION_INTERVAL_SECONDS:-60}"
+      TECHNICAL_THRESHOLD_INTERVAL_SECONDS: "${TECHNICAL_THRESHOLD_INTERVAL_SECONDS:-60}"
+      TECHNICAL_LAG_LIMIT: "${TECHNICAL_LAG_LIMIT:-1000}"
+      TECHNICAL_LAG_DURATION_SECONDS: "${TECHNICAL_LAG_DURATION_SECONDS:-300}"
+      TECHNICAL_CDC_DOWN_SECONDS: "${TECHNICAL_CDC_DOWN_SECONDS:-120}"
+      TECHNICAL_WAL_LIMIT_BYTES: "${TECHNICAL_WAL_LIMIT_BYTES:-1000000000}"
+    stop_grace_period: 60s
     restart: unless-stopped
 
   # Kafka processing consumer
@@ -123,6 +155,7 @@ services:
       CONSUMER_INFRA_MAX_SECONDS: "${CONSUMER_INFRA_MAX_SECONDS:-60}"
       CONSUMER_DB_LOCK_TIMEOUT_MS: "${CONSUMER_DB_LOCK_TIMEOUT_MS:-2000}"
       CONSUMER_DB_STATEMENT_TIMEOUT_MS: "${CONSUMER_DB_STATEMENT_TIMEOUT_MS:-10000}"
+      CONSUMER_METRICS_INTERVAL_SECONDS: "${CONSUMER_METRICS_INTERVAL_SECONDS:-30}"
     stop_grace_period: 45s
     restart: unless-stopped
 

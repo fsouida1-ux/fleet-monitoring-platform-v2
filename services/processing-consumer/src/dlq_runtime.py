@@ -8,6 +8,7 @@ The source is not committable until the confirmed trace is durable.
 import json
 import logging
 
+from delivery_shared.consumer_metrics import notify_counter
 from delivery_shared.dlq import (
     SourceRecord, build_envelope, decode_record, dlq_topic, publish_envelope,
 )
@@ -79,14 +80,18 @@ def mark_confirmed(conn, record, group):
 
 
 def handle_record(conn, producer, message, *, group, process, identify,
-                  dependencies_healthy, wait, settings):
+                  dependencies_healthy, wait, settings, observer=None):
     """Return only after successful business processing or confirmed DLQ trace."""
     record = SourceRecord.from_message(message)
     trace = load_trace(conn, record, group)
     decoded = None
+    attempts = 0
 
     def operation():
-        nonlocal decoded
+        nonlocal decoded, attempts
+        attempts += 1
+        if attempts > 1:
+            notify_counter(observer, "event_retries", record.topic)
         decoded = decode_record(record)
         if process(conn, record.topic, decoded) is not True:
             raise RuntimeError("Processing did not report durable success")
@@ -110,11 +115,13 @@ def handle_record(conn, producer, message, *, group, process, identify,
 
     envelope, confirmed = trace
     if confirmed is not None:
+        notify_counter(observer, "messages_duplicate", record.topic)
         logger.info("DLQ already confirmed: %s/%s/%s", record.topic, record.partition, record.offset)
         return
 
     topic = dlq_topic(record.topic, "ops")
     publish_envelope(producer, record, decoded, topic, envelope)
     mark_confirmed(conn, record, group)
+    notify_counter(observer, "messages_rejected", record.topic)
     logger.warning("DLQ confirmed: %s/%s/%s code=%s",
                    record.topic, record.partition, record.offset, envelope["error_code"])

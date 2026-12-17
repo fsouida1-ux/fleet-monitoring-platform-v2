@@ -197,3 +197,20 @@ def test_record_worker_owned_resources_and_reconnect(consumer_module, monkeypatc
     finally:
         worker.close()
     (conn2 if failure else conn).close.assert_called_once()
+
+
+def test_business_success_not_invalidated_by_observer(consumer_module, db):
+    conn, cur = db
+    observer = MagicMock(side_effect=RuntimeError("monitoring failed"))
+    assert consumer_module.process_order_event(conn, {"event_id": "event-id"}, observer=observer)
+    conn.commit.assert_called_once_with()
+    observer.assert_called_once_with("messages_written", "orders-events")
+
+
+def test_failed_business_commit_not_counted_as_write(consumer_module, db):
+    conn, cur = db
+    observer = MagicMock()
+    conn.commit.side_effect = RuntimeError("commit failed")
+    with pytest.raises(RuntimeError, match="commit failed"):
+        consumer_module.process_order_event(conn, {"event_id": "event-id"}, observer=observer)
+    observer.assert_not_called()

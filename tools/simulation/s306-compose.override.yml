@@ -1,0 +1,14 @@
+# Only used by S3.06 isolated crash tests.
+services:
+  processing-consumer:
+    restart: "no"
+    command: ["python", "/app/src/crash_probe.py"]
+    volumes:
+      - ./tools/simulation/crash_probe.py:/app/src/crash_probe.py:ro
+    environment:
+      S306_ISOLATED: "1"
+      S306_MODE: "${S306_MODE:-observe}"
+      S306_EVENT_ID: "${S306_EVENT_ID:-unset}"
+      # Select the actual source partition for commands; GPS defaults to partition zero.
+      S306_TOPIC: "${S306_TOPIC:-gps-events}"
+      S306_PARTITION: "${S306_PARTITION:-0}"

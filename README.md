@@ -159,7 +159,7 @@ Protocole exécuté (section 13 du cahier des charges technique) :
 
 **Résultat :** les événements non committés ont été rejoués par Kafka depuis le dernier offset committé, et **zéro doublon** créé — ni dans `processed_events` (contrainte `UNIQUE(event_id)`), ni dans `driver_positions`. 60/60 événements traités au total.
 
-Depuis S3.03, la clé de déduplication est `(consumer_group, event_id)` (migration 017) ; le test de crash V1 ci-dessus reste historique. La contrainte `ON CONFLICT (consumer_group, event_id) DO NOTHING` sur `processed_events` et l’écriture métier dans **la même transaction PostgreSQL** protègent contre les doublons pour les événements GPS valides rejoués avec le même identifiant. Le test automatisé couvre l’idempotence en base ; le crash réel reste un test manuel V1. Cela ne constitue pas une garantie exactly-once de bout en bout.
+Depuis S3.03, la clé de déduplication est `(consumer_group, event_id)` (migration 017) ; le test de crash V1 ci-dessus reste historique. La contrainte `ON CONFLICT (consumer_group, event_id) DO NOTHING` sur `processed_events` et l’écriture métier dans **la même transaction PostgreSQL** protègent contre les doublons pour les événements GPS valides rejoués avec le même identifiant. Le test automatisé couvre l’idempotence en base ; S3.06 ajoute des crash tests réels automatisés par scripts, lancés manuellement hors CI, pour les deux flux. Cela ne constitue pas une garantie exactly-once de bout en bout.
 
 ## Dashboard
 
@@ -172,7 +172,7 @@ Depuis S3.03, la clé de déduplication est `(consumer_group, event_id)` (migrat
 - **Configuration Metabase non versionnée** : la connexion à la base, les questions et le dashboard vivent uniquement dans le store interne de Metabase (persistant via le volume Docker `metabase-data`). Si ce volume est perdu, la configuration doit être recréée manuellement via l'UI — ce n'est pas reproductible par un démarrage Compose seul.
 - **Pas d'optimisation de performance** : l'objectif du MVP est la compréhension de l'architecture, pas le débit (cf. section 1.2 du cahier des charges).
 - **Un seul producer/consumer par service** : pas de scaling horizontal démontré (voir Extensions ci-dessous).
-- **Tests d'intégration limités** : idempotence GPS, quarantaine JSONB, Outbox et migrations sont automatisés ; la CI ne démarre pas Kafka et le crash test réel V1 reste manuel.
+- **Tests d'intégration limités** : idempotence GPS, quarantaine JSONB, Outbox et migrations sont automatisés ; la CI ne démarre pas Kafka ; les smokes et crash tests S3.06 sont versionnés et lancés manuellement.
 
 ## Extensions possibles
 
@@ -247,3 +247,23 @@ sauvegarde vérifiée, puis déployer ensemble les images compatibles.
 Voir [S3.05](docs/sprint-3/S3.05-scheduled-jobs-monitoring.md) pour les
 paramètres, requêtes de diagnostic, tests, garanties et limites.
 Acceptation réelle isolée : `./scripts/test-s305-smoke.ps1`.
+
+### Crash tests et acceptation (S3.06)
+
+Deux campagnes isolées vérifient trois arrêts avant écriture et trois
+arrêts après écriture PostgreSQL mais avant commit Kafka, pour chacun des
+flux GPS et commandes. Les 12 arrêts SIGKILL ont été suivis d'un rejeu
+sans perte ni double effet dans les scénarios testés ; 1 000 positions GPS
+et 18 événements commandes réconciliés, aucun rejet inattendu, lag nul.
+L'override de test ne modifie pas le service normal ni les volumes
+historiques. Rejouer depuis PowerShell :
+
+```powershell
+.\scripts	est-s306-crashes.ps1
+.\scripts	est-s306-order-crashes.ps1
+```
+
+Voir [S3.06](docs/sprint-3/S3.06-crash-tests-acceptance.md) pour le protocole,
+les preuves et limites, et le [bilan du Sprint 3](docs/sprint-3/SPRINT-3-SUMMARY.md).
+La CI existante inclut les nouveaux tests unitaires ; les crash tests réels
+restent manuels. ClickHouse et CDC seront validés dans les sprints suivants.

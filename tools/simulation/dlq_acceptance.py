@@ -165,6 +165,27 @@ def nominal():
         conn.commit()
     finally:
         conn.close()
+    # Best-effort counters flush asynchronously, independent of the DLQ ACK.
+    deadline = time.monotonic()+30
+    totals = {}
+    conn = connection()
+    conn.autocommit = True
+    try:
+        while time.monotonic()<deadline:
+            with conn.cursor() as cur:
+                cur.execute("""SELECT metric_name,sum(value) FROM technical.pipeline_metrics
+                    WHERE tags->>'consumer_group'=%s AND tags->>'kind'='delta'
+                    GROUP BY metric_name""",(GROUP,))
+                totals = dict(cur.fetchall())
+            if (totals.get("messages_written")==2 and totals.get("messages_rejected")==5
+                    and totals.get("event_retries")==3 and totals.get("messages_read",0)>=7):
+                break
+            time.sleep(0.2)
+        else:
+            raise RuntimeError(f"Unexpected nominal counters: {totals}")
+    finally:
+        conn.close()
+    print("PASS: counters written=2, rejected=5, event retries=3; read>=7")
     print("PASS: 4 DLQ records, exact bytes, 4 attempts on RETRY_EXHAUSTED, GPS_JUMP quarantined, offsets drained")
 
 

@@ -36,7 +36,7 @@ try {
     Invoke-CheckedDocker @compose --profile tools config --quiet
     $coreServices = @(Invoke-CheckedDocker @compose config --services)
     $allServices = @(Invoke-CheckedDocker @compose --profile tools config --services)
-    $expectedCore = @('postgres','kafka','kafka-init','metrics-aggregator','processing-consumer','db-producer','gps-simulator','order-simulator')
+    $expectedCore = @('postgres','kafka','kafka-init','metrics-aggregator','scheduled-jobs-core','processing-consumer','db-producer','gps-simulator','order-simulator')
     $expectedAll = $expectedCore + @('kafbat','metabase','historical-generator','fault-injector')
     if (Compare-Object ($expectedCore | Sort-Object) ($coreServices | Sort-Object)) {
         throw 'Unexpected core services.'
@@ -69,7 +69,10 @@ try {
         'check_s303_restore.sql',
         'test_processed_event_groups.sql',
         'snapshot_s304_before.sql',
-        'check_s304_after.sql'
+        'check_s304_after.sql',
+        'snapshot_s305_before.sql',
+        'check_s305_after.sql',
+        'test_pipeline_metrics.sql'
     )
     foreach ($file in $sqlTests) {
         Invoke-CheckedDocker @compose cp "tests/integration/$file" "postgres:/tmp/$file"
@@ -78,7 +81,7 @@ try {
     $psql = @('exec', '-T', 'postgres', 'psql', '-X', '-U', $env:POSTGRES_USER, '-v', 'ON_ERROR_STOP=1')
 
     Write-Host 'Testing fresh database initialization and Outbox'
-    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_orders_v2.sql -f /tmp/test_processed_event_groups.sql
+    Invoke-CheckedDocker @compose @psql -d fleet_ci -f /tmp/test_outbox_initialization.sql -f /tmp/test_orders_v2.sql -f /tmp/test_processed_event_groups.sql -f /tmp/test_pipeline_metrics.sql
 
     Write-Host 'Running Python integration tests against fresh database'
     & python -m pytest tests/integration -v
@@ -161,6 +164,15 @@ try {
     Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre018_restore
     Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre018_restore /tmp/pre018.dump
     Invoke-CheckedDocker @compose @psql -d fleet_ci_pre018_restore -c 'DO $$ BEGIN IF to_regclass(''public.alert_state_changes'') IS NOT NULL OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=''public'' AND table_name=''alerts'' AND column_name=''alert_id'') OR (SELECT count(*) FROM alerts) <> 1 THEN RAISE EXCEPTION ''Restore is not pre-018''; END IF; END $$;'
+
+    Write-Host 'Backing up and applying 019 to the post-018 fixture'
+    Invoke-CheckedDocker @compose exec -T postgres pg_dump -U $env:POSTGRES_USER -d fleet_ci_v1 -Fc -f /tmp/pre019.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_v1 -f /tmp/snapshot_s305_before.sql -f /docker-entrypoint-initdb.d/019_pipeline_metrics.sql -f /tmp/check_s305_after.sql -f /tmp/test_pipeline_metrics.sql
+
+    Write-Host 'Restoring the pre-019 backup'
+    Invoke-CheckedDocker @compose exec -T postgres createdb -U $env:POSTGRES_USER fleet_ci_pre019_restore
+    Invoke-CheckedDocker @compose exec -T postgres pg_restore -U $env:POSTGRES_USER --exit-on-error -d fleet_ci_pre019_restore /tmp/pre019.dump
+    Invoke-CheckedDocker @compose @psql -d fleet_ci_pre019_restore -c 'DO $$ BEGIN IF to_regclass(''technical.pipeline_metrics'') IS NOT NULL OR to_regclass(''public.alert_state_changes'') IS NULL OR (SELECT count(*) FROM alerts) <> 1 THEN RAISE EXCEPTION ''Restore is not pre-019''; END IF; END $$;'
 
     Write-Host 'PostgreSQL regression checks passed.'
 }

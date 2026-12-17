@@ -9,6 +9,7 @@ import logging
 from threading import Event, Lock
 import time
 
+from delivery_shared.consumer_metrics import notify_counter
 from delivery_shared.retry_policy import (
     InfrastructureUnavailable, ProcessingStopped, infrastructure_delay,
     safe_failure_description,
@@ -61,7 +62,7 @@ class PartitionLoop:
     """
     def __init__(self, consumer, tracker, executor, work, commit, settings,
                  shutdown, on_progress, *, clock=time.monotonic,
-                 delay=infrastructure_delay, poll_ms=50):
+                 delay=infrastructure_delay, poll_ms=50, observer=None):
         self.consumer = consumer
         self.tracker = tracker
         self.executor = executor
@@ -73,6 +74,7 @@ class PartitionLoop:
         self.clock = clock
         self.delay = delay
         self.poll_ms = poll_ms
+        self.observer = observer
         self.pending = {}
         self.active = None
 
@@ -126,6 +128,7 @@ class PartitionLoop:
                 raise InfrastructureUnavailable("Partition backpressure invariant violated")
             item = Pending(batch[0], token)
             self.pending[tp] = item
+            notify_counter(self.observer, "messages_read", item.message.topic)
             try:
                 self.consumer.pause(tp)
             except (AssertionError, ValueError) as exc:
@@ -177,6 +180,8 @@ class PartitionLoop:
         for tp, item in self.pending.items():
             if self._owned(tp, item) and self.clock() >= item.retry_at:
                 future = self.executor.submit(self.work, item.message, item.cancelled)
+                if item.failures:
+                    notify_counter(self.observer, "infrastructure_retries", item.message.topic)
                 self.active = (tp, item, future)
                 return
 

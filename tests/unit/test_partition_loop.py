@@ -212,3 +212,20 @@ class TestPartitionLoop(unittest.TestCase):
         self.assertIs(self.executor.jobs[-1][0], new)
         self.assertEqual(self.loop.pending[A].failures, 0)
         self.commit.assert_not_called()
+
+
+    def test_metrics_observe_read_and_infrastructure_retry_without_early_commit(self):
+        observer = Mock()
+        self.loop.observer = observer
+        message = self.add(A, 7)
+        self.loop.step()
+        observer.assert_called_once_with("messages_read", "gps-events")
+        self.finish(InfrastructureUnavailable("test"))
+        self.loop.step()
+        self.commit.assert_not_called()
+        self.now = 2
+        self.loop.step()
+        observer.assert_called_with("infrastructure_retries", "gps-events")
+        self.finish()
+        self.loop.step()
+        self.commit.assert_called_once_with(self.kafka, message)

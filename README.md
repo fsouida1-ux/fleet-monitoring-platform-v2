@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 et 3 sont clôturés. Le stockage ClickHouse est introduit en S4.01 ; l'ingestion analytique, Superset et le CDC restent à implémenter. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 et 3 sont clôturés. Le stockage ClickHouse (S4.01) et le consumer analytique (S4.02) sont validés sur les scénarios documentés ; la synchronisation, les marts, Superset et le CDC restent à implémenter. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -260,8 +260,8 @@ L'override de test ne modifie pas le service normal ni les volumes
 historiques. Rejouer depuis PowerShell :
 
 ```powershell
-.\scripts	est-s306-crashes.ps1
-.\scripts	est-s306-order-crashes.ps1
+.\scripts\test-s306-crashes.ps1
+.\scripts\test-s306-order-crashes.ps1
 ```
 
 Voir [S3.06](docs/sprint-3/S3.06-crash-tests-acceptance.md) pour le protocole,
@@ -286,8 +286,33 @@ docker compose --profile analytics up -d --wait clickhouse
 ```
 
 Les scripts ClickHouse sont isolés et manuels. Ne pas utiliser `down -v`
-sur les volumes à conserver. Le consumer analytique et la synchronisation
-vers ClickHouse ne sont pas encore déployés ; les dashboards existants
+sur les volumes à conserver. La synchronisation PostgreSQL vers ClickHouse
+et les marts restent à implémenter en S4.03 ; les dashboards existants
 restent sur PostgreSQL/Metabase. Voir
 [S4.01](docs/sprint-4/S4.01-clickhouse-infrastructure-storage.md)
 pour le schéma, les rôles, les résultats et les limites.
+
+### Ingestion analytique (S4.02)
+
+Le service analytics-consumer utilise le groupe Kafka
+`delivery-analytics-group`, distinct du groupe opérationnel. Il consomme
+orders-events et gps-events, partage la validation des contrats avec le
+consumer opérationnel et écrit dans les tables raw de ClickHouse.
+Les erreurs permanentes sont dirigées vers les DLQ analytics ; les
+pannes de destination laissent les offsets en attente.
+Les lots sont bornés par partition (100 événements ou 1 seconde par
+défaut) et les insertions sont synchrones. Le rejeu conserve l'identité :
+`FINAL` permet de lire les lignes logiques sans attendre les fusions.
+
+Après configuration du .env (quatre mots de passe ClickHouse distincts) :
+
+```powershell
+docker compose --profile core --profile analytics up -d --build
+.\scripts\test-s402-smoke.ps1
+```
+
+Le smoke test utilise un projet Docker isolé. Le profil analytics seul
+ne démarre pas Kafka ni PostgreSQL : utiliser les deux profils pour
+l'ingestion complète. Les crash tests analytiques sont prévus en S4.05.
+Voir [S4.02](docs/sprint-4/S4.02-analytics-consumer.md) pour les garanties,
+les tests, les limites et les paramètres.

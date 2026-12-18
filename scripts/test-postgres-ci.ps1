@@ -46,7 +46,7 @@ try {
         throw 'Unexpected core/tools services.'
     }
     $analyticsServices = @(Invoke-CheckedDocker @compose --profile analytics config --services)
-    if (Compare-Object (($expectedCore + @('clickhouse')) | Sort-Object) ($analyticsServices | Sort-Object)) {
+    if (Compare-Object (($expectedCore + @('clickhouse','analytics-consumer')) | Sort-Object) ($analyticsServices | Sort-Object)) {
         throw 'Unexpected core/analytics services.'
     }
     $started = $true

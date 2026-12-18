@@ -94,27 +94,32 @@ flowchart TB
 Les agrégations restent dans le service MVP metrics-aggregator. Les scans
 et le monitoring sont séparés dans scheduled-jobs-core depuis S3.05.
 
-## Extension analytique — état S4.01
+## Extension analytique — état S4.02
 
 Le schéma précédent représente le pipeline actif du profil core.
-ClickHouse est désormais disponible séparément dans le profil analytics.
+ClickHouse et analytics-consumer sont disponibles dans le profil analytics.
+Le consumer utilise un groupe Kafka indépendant du groupe opérationnel.
 Les flèches en pointillés représentent les flux futurs, non encore actifs.
 
 ```mermaid
 flowchart LR
     K[Kafka orders-events et gps-events]
     P[(PostgreSQL alert_state_changes et technical.pipeline_metrics)]
-    subgraph CH["ClickHouse — S4.01 disponible"]
+    subgraph CH["ClickHouse — stockage et ingestion disponibles"]
         R[(raw : order_events, gps_events, alert_events, pipeline_metrics)]
         M[(marts : base vide)]
     end
-    K -.->|S4.02 consumer analytics| R
+    K -->|delivery-analytics-group| A[analytics-consumer]
+    A -->|insertions synchrones| R
+    A -->|erreurs permanentes| D[DLQ analytics]
     P -.->|S4.03 synchronisation| R
     R -.->|S4.03 construction des marts| M
     M -.->|S4.04 qualification BI| S[Superset]
 ```
 
 Les deux voies demeurent indépendantes : PostgreSQL conserve les effets
-opérationnels ; ClickHouse prépare le stockage analytique à grain stable,
-avec déduplication logique. Aucun flux automatique vers ClickHouse n'est
-encore actif et le reporting MVP demeure inchangé.
+opérationnels ; ClickHouse stocke les événements analytiques à grain stable,
+avec déduplication logique. Le consumer analytique confirme ses offsets
+après insertion synchrone ou publication DLQ confirmée. Les compteurs
+et durées sont écrits dans technical.pipeline_metrics de PostgreSQL ;
+les marts restent à construire et le reporting MVP demeure inchangé.

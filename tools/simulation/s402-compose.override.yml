@@ -1,0 +1,21 @@
+# Test-only service; runs the probe with exactly the analytics image/dependencies.
+services:
+  analytics-probe:
+    profiles: [analytics]
+    build:
+      context: .
+      dockerfile: services/analytics-consumer/Dockerfile
+    entrypoint: ["python", "/probe/analytics_acceptance.py"]
+    volumes:
+      - ./tools/simulation/analytics_acceptance.py:/probe/analytics_acceptance.py:ro
+    environment:
+      S402_ISOLATED: "1"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_ANALYTICS_PASSWORD: ${CLICKHOUSE_ANALYTICS_PASSWORD:-}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    restart: "no"

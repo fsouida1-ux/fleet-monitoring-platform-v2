@@ -31,6 +31,7 @@ from delivery_shared.config import (
     get_consumer_metrics_interval_seconds,
 )
 from validation import validate_gps_event, validate_order_event, valid_event_id
+from delivery_shared.event_validation import event_error_code
 from cleaning import clean_gps_event
 from gps_quality import is_impossible_jump
 
@@ -113,13 +114,7 @@ def _quarantine_payload(event: object) -> str:
 def _reject_event(conn, topic: str, event: object, reason: str) -> bool:
     # Existing domain validation, now surfaced to the raw-record DLQ layer.
     # GPS_JUMP still uses the separate atomic PostgreSQL quarantine.
-    version = event.get("schema_version") if isinstance(event, dict) else None
-    supported = (2,) if topic == GPS_TOPIC else (1, 2)
-    version_present = isinstance(event, dict) and "schema_version" in event
-    code = ("UNSUPPORTED_SCHEMA" if version_present and
-            (type(version) is not int or version not in supported)
-            else "INVALID_EVENT")
-    raise PermanentEventError(code, reason)
+    raise PermanentEventError(event_error_code(topic, event), reason)
 
 
 def build_dlq_producer():

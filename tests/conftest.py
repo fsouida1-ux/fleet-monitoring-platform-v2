@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).parent.parent
 # pouvoir importer les modules directement (ex: `from validation import ...`)
 SERVICE_SRC_DIRS = [
     REPO_ROOT / "services" / "processing-consumer" / "src",
+    REPO_ROOT / "services" / "analytics-consumer" / "src",
 ]
 
 for src_dir in SERVICE_SRC_DIRS:

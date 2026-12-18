@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import datetime, timezone
 import logging
+import math
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
@@ -39,6 +40,7 @@ class ConsumerMetrics:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.instance = uuid4().hex
         self._counts = Counter()
+        self._durations = {}
         self._lock = Lock()
         self._start = self.clock()
         self._stop = Event()
@@ -50,12 +52,24 @@ class ConsumerMetrics:
         with self._lock:
             self._counts[name, topic] += 1
 
+    def observe_duration(self, topic, milliseconds, rows):
+        """Fixed-size window aggregates per topic; called only by analytics."""
+        if (topic not in TOPICS - {"session"}
+                or type(milliseconds) not in (int, float) or not math.isfinite(milliseconds)
+                or milliseconds < 0 or type(rows) is not int or rows < 1):
+            raise ValueError("Invalid insert duration observation")
+        with self._lock:
+            count, total, maximum, row_count = self._durations.get(topic, (0, 0.0, 0.0, 0))
+            self._durations[topic] = (count + 1, total + milliseconds,
+                                      max(maximum, milliseconds), row_count + rows)
+
     def flush(self):
         with self._lock:
             counts, self._counts = self._counts, Counter()
+            durations, self._durations = self._durations, {}
             start, end = self._start, self.clock()
             self._start = end
-        if not counts:
+        if not counts and not durations:
             return True
         conn = None
         try:
@@ -66,6 +80,14 @@ class ConsumerMetrics:
                         "consumer_group": self.group, "topic": topic,
                         "instance_id": self.instance, "kind": "delta",
                         "window_start": start.isoformat(), "window_end": end.isoformat(),
+                    }, measured_at=end)
+                for topic, (count, total, maximum, row_count) in sorted(durations.items()):
+                    emit_metric(cur, "clickhouse_insert_duration_ms", total / count, {
+                        "consumer_group": self.group, "topic": topic,
+                        "instance_id": self.instance, "kind": "window_mean",
+                        "window_start": start.isoformat(), "window_end": end.isoformat(),
+                        "insert_count": count, "rows_written": row_count,
+                        "max_duration_ms": maximum,
                     }, measured_at=end)
             conn.commit()
             return True

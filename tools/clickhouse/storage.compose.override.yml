@@ -1,0 +1,16 @@
+# Test-only overlay: production ClickHouse service and initialization are unchanged.
+services:
+  storage-probe:
+    profiles: [analytics]
+    build:
+      context: .
+      dockerfile: tools/clickhouse/Dockerfile.qualification
+    entrypoint: ["python", "storage_acceptance.py"]
+    environment:
+      CH_HOST: clickhouse
+      CH_ADMIN_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-}
+      CH_ANALYTICS_PASSWORD: ${CLICKHOUSE_ANALYTICS_PASSWORD:-}
+      CH_SYNC_PASSWORD: ${CLICKHOUSE_SYNC_PASSWORD:-}
+      CH_BI_PASSWORD: ${CLICKHOUSE_BI_PASSWORD:-}
+      S401_STORAGE_ISOLATED: "1"
+    restart: "no"

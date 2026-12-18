@@ -34,6 +34,7 @@ try {
     Write-Host "Validating Compose; isolated project: $project"
     Invoke-CheckedDocker @compose config --quiet
     Invoke-CheckedDocker @compose --profile tools config --quiet
+    Invoke-CheckedDocker @compose --profile analytics config --quiet
     $coreServices = @(Invoke-CheckedDocker @compose config --services)
     $allServices = @(Invoke-CheckedDocker @compose --profile tools config --services)
     $expectedCore = @('postgres','kafka','kafka-init','metrics-aggregator','scheduled-jobs-core','processing-consumer','db-producer','gps-simulator','order-simulator')
@@ -43,6 +44,10 @@ try {
     }
     if (Compare-Object ($expectedAll | Sort-Object) ($allServices | Sort-Object)) {
         throw 'Unexpected core/tools services.'
+    }
+    $analyticsServices = @(Invoke-CheckedDocker @compose --profile analytics config --services)
+    if (Compare-Object (($expectedCore + @('clickhouse')) | Sort-Object) ($analyticsServices | Sort-Object)) {
+        throw 'Unexpected core/analytics services.'
     }
     $started = $true
     Invoke-CheckedDocker @compose up -d --wait --wait-timeout 180 postgres

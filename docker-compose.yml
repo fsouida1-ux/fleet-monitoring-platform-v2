@@ -271,7 +271,42 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
     restart: "no"
 
+  # ClickHouse — analytical storage, independent from the core profile.
+  clickhouse:
+    profiles: [analytics]
+    image: clickhouse/clickhouse-server:26.8.68.13@sha256:9205f6c71a82f334da021f0cabfd8cfab1bdb0e5c249d36dbfc6d99f3801bceb
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/opt/fleet/start-clickhouse.sh"]
+    environment:
+      CLICKHOUSE_USER: fleet_ch_admin
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_ANALYTICS_PASSWORD: ${CLICKHOUSE_ANALYTICS_PASSWORD:-}
+      CLICKHOUSE_SYNC_PASSWORD: ${CLICKHOUSE_SYNC_PASSWORD:-}
+      CLICKHOUSE_BI_PASSWORD: ${CLICKHOUSE_BI_PASSWORD:-}
+      TZ: UTC
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - clickhouse_logs:/var/log/clickhouse-server
+      - ./infrastructure/clickhouse/start-clickhouse.sh:/opt/fleet/start-clickhouse.sh:ro
+      - ./infrastructure/clickhouse/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD"
+          --query "SELECT count() FROM system.tables WHERE database='raw' AND name IN
+          ('gps_events','order_events','alert_events','pipeline_metrics')")" = 4
+          && test "$$(clickhouse-client --user "$$CLICKHOUSE_USER" --password "$$CLICKHOUSE_PASSWORD"
+          --query "SELECT count() FROM system.users WHERE name IN ('fleet_analytics','fleet_sync','fleet_bi')")" = 3
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
 volumes:
   postgres_data:
   kafka_data:
   metabase_data:
+  clickhouse_data:
+  clickhouse_logs:

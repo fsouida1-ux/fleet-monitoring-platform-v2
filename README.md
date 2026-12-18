@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Le CDC, ClickHouse et Superset ne sont pas encore introduits. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 et 3 sont clôturés. Le stockage ClickHouse est introduit en S4.01 ; l'ingestion analytique, Superset et le CDC restent à implémenter. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -45,7 +45,8 @@ processing-consumer → compteurs asynchrones → technical.pipeline_metrics
 | Composant | Technologie |
 |---|---|
 | Message broker | Apache Kafka 3.8.0 (mode KRaft, sans Zookeeper) |
-| Base de données | PostgreSQL 16.15-alpine |
+| Base de données opérationnelle | PostgreSQL 16.15-alpine |
+| Base analytique | ClickHouse 26.8.68.13 (profil analytics, stockage S4.01) |
 | Langage des services | Python 3.11.18 (Docker), kafka-python 3.0.13, psycopg2-binary 2.9.13, python-dotenv 1.2.4 |
 | Orchestration | Docker Compose (volumes nommés pour la persistance) |
 | UI Kafka | Kafbat v1.1.0 |
@@ -266,4 +267,27 @@ historiques. Rejouer depuis PowerShell :
 Voir [S3.06](docs/sprint-3/S3.06-crash-tests-acceptance.md) pour le protocole,
 les preuves et limites, et le [bilan du Sprint 3](docs/sprint-3/SPRINT-3-SUMMARY.md).
 La CI existante inclut les nouveaux tests unitaires ; les crash tests réels
-restent manuels. ClickHouse et CDC seront validés dans les sprints suivants.
+restent manuels. ClickHouse est introduit au Sprint 4 ; le CDC reste prévu au Sprint 5.
+
+### Infrastructure analytique (S4.01)
+
+Le profil `analytics` ajoute ClickHouse sans modifier le pipeline core.
+Les bases `raw` et `marts` sont créées ; `raw` contient quatre tables
+ReplacingMergeTree (commandes, GPS, alertes et métriques techniques).
+La table GPS est partitionnée par mois et conserve une rétention de 90 jours.
+Le compte BI peut uniquement lire les marts. Le serveur n'expose pas de
+port ClickHouse sur l'hôte. Compléter les quatre mots de passe distincts
+dans le .env local avant le démarrage de ce profil.
+
+```powershell
+docker compose --profile analytics up -d --wait clickhouse
+.\scripts\test-s401-qualification.ps1
+.\scripts\test-s401-storage.ps1
+```
+
+Les scripts ClickHouse sont isolés et manuels. Ne pas utiliser `down -v`
+sur les volumes à conserver. Le consumer analytique et la synchronisation
+vers ClickHouse ne sont pas encore déployés ; les dashboards existants
+restent sur PostgreSQL/Metabase. Voir
+[S4.01](docs/sprint-4/S4.01-clickhouse-infrastructure-storage.md)
+pour le schéma, les rôles, les résultats et les limites.

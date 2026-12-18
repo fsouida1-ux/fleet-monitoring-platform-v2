@@ -1,0 +1,37 @@
+# Disposable S4.01 capability test; not part of the production Compose file.
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8.68.13@sha256:9205f6c71a82f334da021f0cabfd8cfab1bdb0e5c249d36dbfc6d99f3801bceb
+    environment:
+      CLICKHOUSE_USER: qualification
+      CLICKHOUSE_PASSWORD: qualification-only-not-a-secret
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      TZ: UTC
+    volumes:
+      - qualification_data:/var/lib/clickhouse
+      - qualification_logs:/var/log/clickhouse-server
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "qualification", "--password", "qualification-only-not-a-secret", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+    restart: "no"
+
+  probe:
+    build:
+      context: ../..
+      dockerfile: tools/clickhouse/Dockerfile.qualification
+    environment:
+      CH_HOST: clickhouse
+      CH_USER: qualification
+      CH_PASSWORD: qualification-only-not-a-secret
+      S401_ISOLATED: "1"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  qualification_data:
+  qualification_logs:

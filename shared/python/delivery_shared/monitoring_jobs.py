@@ -7,6 +7,7 @@ from .pipeline_metrics import emit_metric
 
 LOG = logging.getLogger(__name__)
 OPS_GROUP = "delivery-processing-group"
+ANALYTICS_GROUP = "delivery-analytics-group"
 SOURCE_TOPICS = ("orders-events", "gps-events")
 
 
@@ -82,14 +83,14 @@ def record_lag(cur, rows, group=OPS_GROUP):
                 tags,"WARNING" if not complete or tags["expired_partitions"] else "INFO",at)
 
 
-def collect_lag(cur, bootstrap):
+def collect_lag(cur, bootstrap, group=OPS_GROUP):
     # Delayed import keeps pure business-rule tests independent of broker/client.
     from kafka import KafkaAdminClient, TopicPartition
     admin = None
     try:
         admin = KafkaAdminClient(bootstrap_servers=bootstrap, request_timeout_ms=10000,
                                  client_id="fleet-scheduled-jobs")
-        rows = sample_lag(admin,TopicPartition)
+        rows = sample_lag(admin,TopicPartition,group)
     except Exception as exc:
         LOG.warning("Kafka lag unavailable error_type=%s",type(exc).__name__)
         rows = []
@@ -99,7 +100,7 @@ def collect_lag(cur, bootstrap):
                 admin.close()
             except Exception as exc:
                 LOG.warning("Kafka admin close failed error_type=%s",type(exc).__name__)
-    record_lag(cur,rows)
+    record_lag(cur,rows,group)
 
 
 def collect_cdc_unavailable(cur):

@@ -287,7 +287,7 @@ docker compose --profile analytics up -d --wait clickhouse
 
 Les scripts ClickHouse sont isolés et manuels. Ne pas utiliser `down -v`
 sur les volumes à conserver. La synchronisation PostgreSQL vers ClickHouse
-et les marts restent à implémenter en S4.03 ; les dashboards existants
+et les marts de base sont disponibles depuis S4.03 ; les dashboards existants
 restent sur PostgreSQL/Metabase. Voir
 [S4.01](docs/sprint-4/S4.01-clickhouse-infrastructure-storage.md)
 pour le schéma, les rôles, les résultats et les limites.
@@ -316,3 +316,32 @@ ne démarre pas Kafka ni PostgreSQL : utiliser les deux profils pour
 l'ingestion complète. Les crash tests analytiques sont prévus en S4.05.
 Voir [S4.02](docs/sprint-4/S4.02-analytics-consumer.md) pour les garanties,
 les tests, les limites et les paramètres.
+
+
+### Synchronisation et marts (S4.03)
+
+Le profil analytics inclut désormais `clickhouse-schema` (migrations
+additives, exécution ponctuelle) et `scheduled-jobs-analytics` (service
+permanent). Les alertes et métriques PostgreSQL sont synchronisées toutes
+les minutes avec chevauchement de cinq minutes ; les dimensions et les
+marts livraisons/alertes sont recalculés toutes les cinq minutes.
+Les marts sont construits en staging privé, contrôlés puis publiés
+par échange atomique de tables. Le mart GPS est une structure cible :
+ses calculs et les KPI complets restent prévus au Sprint 6a.
+
+Après sauvegarde vérifiée d'une installation existante et configuration
+des quatre mots de passe ClickHouse dans le .env :
+
+```powershell
+docker compose --profile core --profile analytics up -d --build
+docker compose --profile core --profile analytics ps -a
+docker compose logs --tail 100 scheduled-jobs-analytics
+```
+
+Le service clickhouse-schema doit sortir avec le code 0 avant le
+démarrage de l'ordonnanceur analytique. Les volumes ne sont pas réinitialisés.
+Les tests manuels isolés sont :
+`./scripts/test-s403-sync.ps1`, `./scripts/test-s403-dimensions.ps1`,
+`./scripts/test-s403-marts.ps1`, `./scripts/test-s403-jobs.ps1`.
+Voir [S4.03](docs/sprint-4/S4.03-synchronization-marts.md)
+pour les garanties, paramètres, résultats et limites.

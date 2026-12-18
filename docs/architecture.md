@@ -94,32 +94,51 @@ flowchart TB
 Les agrégations restent dans le service MVP metrics-aggregator. Les scans
 et le monitoring sont séparés dans scheduled-jobs-core depuis S3.05.
 
-## Extension analytique — état S4.02
+## Extension analytique — état S4.03
 
-Le schéma précédent représente le pipeline actif du profil core.
-ClickHouse et analytics-consumer sont disponibles dans le profil analytics.
-Le consumer utilise un groupe Kafka indépendant du groupe opérationnel.
-Les flèches en pointillés représentent les flux futurs, non encore actifs.
+Le profil core demeure opérationnel indépendamment du profil analytics.
+Le second profil ajoute ClickHouse, le consumer analytique, un service
+ponctuel de migration et l'ordonnanceur analytique. Utiliser les deux
+profils pour faire fonctionner le pipeline complet.
 
 ```mermaid
 flowchart LR
     K[Kafka orders-events et gps-events]
     P[(PostgreSQL alert_state_changes et technical.pipeline_metrics)]
-    subgraph CH["ClickHouse — stockage et ingestion disponibles"]
-        R[(raw : order_events, gps_events, alert_events, pipeline_metrics)]
-        M[(marts : base vide)]
+    REF[(PostgreSQL drivers, merchants, zones)]
+    A[analytics-consumer]
+    J[scheduled-jobs-analytics]
+    SC[clickhouse-schema]
+    subgraph CH["ClickHouse"]
+        R[(raw : commandes, GPS, alertes, métriques)]
+        DIM[(marts : dimensions)]
+        ST[(marts_staging : tables privées)]
+        M[(marts : fact_deliveries, fact_alerts)]
+        G[(fact_gps : structure seule)]
     end
-    K -->|delivery-analytics-group| A[analytics-consumer]
+    K -->|groupe analytique| A
     A -->|insertions synchrones| R
     A -->|erreurs permanentes| D[DLQ analytics]
-    P -.->|S4.03 synchronisation| R
-    R -.->|S4.03 construction des marts| M
+    P -->|lecture incrémentale| J
+    REF -->|rechargement complet| J
+    K -->|lecture des offsets| J
+    J -->|audit et lag| P
+    J -->|synchronisation 60s| R
+    J -->|dimensions 300s| DIM
+    J -->|reconstruction 300s| ST
+    R --> ST
+    ST -->|contrôles puis EXCHANGE| M
+    SC -->|DDL additif| CH
+    SC -->|succès requis| J
     M -.->|S4.04 qualification BI| S[Superset]
+    R -.->|S6a calcul GPS| G
 ```
 
-Les deux voies demeurent indépendantes : PostgreSQL conserve les effets
-opérationnels ; ClickHouse stocke les événements analytiques à grain stable,
-avec déduplication logique. Le consumer analytique confirme ses offsets
-après insertion synchrone ou publication DLQ confirmée. Les compteurs
-et durées sont écrits dans technical.pipeline_metrics de PostgreSQL ;
-les marts restent à construire et le reporting MVP demeure inchangé.
+Le consumer analytique confirme ses offsets après insertion synchrone ou
+publication DLQ confirmée. L'ordonnanceur lit les tables opérationnelles
+sans modifier les effets métier, conserve les identités de synchronisation
+et audite ses jobs dans PostgreSQL. La publication par table est atomique,
+mais il n'existe pas de transaction distribuée entre ClickHouse et PostgreSQL
+ni de publication atomique commune à plusieurs marts. Les dimensions
+sont versionnées (état courant) ; les identifiants métiers restent conservés
+dans les faits. Les dashboards existants demeurent inchangés.

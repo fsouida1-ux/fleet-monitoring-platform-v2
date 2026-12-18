@@ -49,8 +49,10 @@ def execution_tags(job, planned_at, status, started_at=None, finished_at=None, r
 class JobRunner:
     """Hold a session advisory lock on the same connection used by a job.
 
-    Actions receive a cursor and must not commit, rollback or perform external
-    writes. On success their PostgreSQL writes and terminal metric commit together.
+    Actions receive a cursor and must not commit or rollback. PostgreSQL writes
+    and terminal metric commit together. External writes must be replay-safe:
+    their durability is independent of the PostgreSQL audit. This lock is not
+    a distributed fencing token; use a single analytics scheduler instance.
     """
     def __init__(self, connect, clock=utcnow, monotonic=time.monotonic):
         self.connect = connect

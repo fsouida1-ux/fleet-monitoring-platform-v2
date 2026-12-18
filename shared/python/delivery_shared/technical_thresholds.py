@@ -79,15 +79,27 @@ def alert(cur, code, subject, row, threshold, now, *, duration=None, observed=No
                   code, subject, value, threshold, metric_id)
 
 
-def evaluate(cur, settings, now=None, jobs=CORE_JOBS):
-    now = now or datetime.now(timezone.utc)
+def evaluate_lag(cur, settings, now, group):
     gap = 2 * settings.lag_interval
     lag = sustained(read_series(cur, "consumer_lag", now, settings.lag_seconds, gap,
-                                {"consumer_group": OPS_GROUP}), now, settings.lag_seconds,
+                                {"consumer_group": group}), now, settings.lag_seconds,
                     gap, lambda value: value > settings.lag_limit)
     if lag:
-        alert(cur, "CONSUMER_LAG_HIGH", OPS_GROUP, lag[0], settings.lag_limit, now, duration=lag[1])
+        alert(cur, "CONSUMER_LAG_HIGH", group, lag[0], settings.lag_limit, now, duration=lag[1])
 
+def evaluate_job_failures(cur, now, jobs):
+    for job in jobs:
+        cur.execute("""SELECT metric_id,measured_at,value,tags FROM technical.pipeline_metrics
+            WHERE metric_name='job_execution' AND tags->>'job'=%s
+              AND tags->>'status' IN ('SUCCESS','FAILED') AND measured_at<=%s
+            ORDER BY measured_at DESC,metric_id DESC LIMIT 2""", (job, now))
+        rows = cur.fetchall()
+        if len(rows) == 2 and all(row[3]["status"] == "FAILED" for row in rows):
+            alert(cur, "JOB_FAILED_TWICE", job, rows[0], 2, now, observed=2)
+
+def evaluate(cur, settings, now=None, jobs=CORE_JOBS):
+    now = now or datetime.now(timezone.utc)
+    evaluate_lag(cur, settings, now, OPS_GROUP)
     gap = 2 * settings.cdc_interval
     down = sustained(read_series(cur, "cdc_connector_running", now,
                                  settings.cdc_down_seconds, gap, {}), now,
@@ -101,14 +113,7 @@ def evaluate(cur, settings, now=None, jobs=CORE_JOBS):
                 and last[2] > settings.wal_limit_bytes):
             alert(cur, "CDC_WAL_HIGH", "cdc", last, settings.wal_limit_bytes, now)
 
-    for job in jobs:
-        cur.execute("""SELECT metric_id,measured_at,value,tags FROM technical.pipeline_metrics
-            WHERE metric_name='job_execution' AND tags->>'job'=%s
-              AND tags->>'status' IN ('SUCCESS','FAILED') AND measured_at<=%s
-            ORDER BY measured_at DESC,metric_id DESC LIMIT 2""", (job, now))
-        rows = cur.fetchall()
-        if len(rows) == 2 and all(row[3]["status"] == "FAILED" for row in rows):
-            alert(cur, "JOB_FAILED_TWICE", job, rows[0], 2, now, observed=2)
+    evaluate_job_failures(cur, now, jobs)
 
     # A gap is a detection event, not a current-state gauge: even if the missing
     # event arrives before this scan, its observation must not be silently lost.

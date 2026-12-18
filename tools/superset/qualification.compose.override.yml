@@ -1,0 +1,18 @@
+services:
+  superset-probe:
+    profiles: [bi]
+    build:
+      context: .
+      dockerfile: tools/superset/Dockerfile.qualification
+    entrypoint: ["/bin/bash", "/qualification/run-qualification.sh"]
+    volumes:
+      - ./tools/superset:/qualification:ro
+    environment:
+      S404_ISOLATED: "1"
+      SUPERSET_CONFIG_PATH: /qualification/qualification_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CLICKHOUSE_BI_PASSWORD: ${CLICKHOUSE_BI_PASSWORD:-}
+    restart: "no"

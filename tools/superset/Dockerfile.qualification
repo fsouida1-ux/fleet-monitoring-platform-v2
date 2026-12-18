@@ -1,0 +1,7 @@
+# Candidate only; record the resolved base digest during qualification.
+FROM apache/superset:6.1.0
+USER root
+COPY tools/superset/requirements-candidate.txt /tmp/requirements-candidate.txt
+RUN uv pip install --python /app/.venv/bin/python -r /tmp/requirements-candidate.txt \
+    && uv pip check --python /app/.venv/bin/python
+USER superset

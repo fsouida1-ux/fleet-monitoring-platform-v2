@@ -1,0 +1,4 @@
+# Direct driver versions already tested in the fleet services.
+# Transitive versions will be captured from the qualified Superset image.
+clickhouse-connect==1.14.0
+psycopg2-binary==2.9.13

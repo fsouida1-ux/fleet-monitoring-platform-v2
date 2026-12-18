@@ -380,6 +380,51 @@ services:
     stop_grace_period: 60s
     restart: unless-stopped
 
+  # Optional local BI profile. Use core + analytics + bi together.
+  superset-init:
+    profiles: [bi]
+    build:
+      context: .
+      dockerfile: services/superset/Dockerfile
+    entrypoint: ["/bin/bash", "/opt/fleet-bi/init.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
+      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:-}
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-fleet_admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-}
+    restart: "no"
+
+  superset:
+    profiles: [bi]
+    build:
+      context: .
+      dockerfile: services/superset/Dockerfile
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+      clickhouse-schema:
+        condition: service_completed_successfully
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
+      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:-}
+    command: ["gunicorn", "--bind", "0.0.0.0:8088", "--workers", "1", "--threads", "4", "--timeout", "120", "superset.app:create_app()"]
+    ports:
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; assert urllib.request.urlopen('http://localhost:8088/health', timeout=3).status == 200"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   kafka_data:

@@ -345,3 +345,27 @@ Les tests manuels isolés sont :
 `./scripts/test-s403-marts.ps1`, `./scripts/test-s403-jobs.ps1`.
 Voir [S4.03](docs/sprint-4/S4.03-synchronization-marts.md)
 pour les garanties, paramètres, résultats et limites.
+
+### Qualification Superset (S4.04)
+
+Le profil optionnel `bi` ajoute Superset 6.1.0 avec ClickHouse et un
+driver dédié, et une base PostgreSQL distincte `superset_meta`. Le service
+`superset-init` provisionne les métadonnées et le compte local ; le service
+`superset` n'utilise pas les identifiants PostgreSQL opérationnels.
+Redis/Celery ne sont pas déployés ; seuls les usages synchrones locaux
+sont qualifiés. Metabase/MVP est conservé.
+
+Les tests isolés depuis PowerShell :
+
+```powershell
+.\scripts\test-s404-qualification.ps1
+.\scripts\test-s404-bi.ps1
+.\scripts\test-s404-chart.ps1
+```
+
+Le dernier test demande une connexion UI, une requête SQL Lab et un graphique.
+Les jeux de données sont fictifs et les volumes de test jetables. Le graphique
+de qualification affiche 1 commande CANCELLED et 2 DELIVERED.
+Le profil BI reste désactivé hors qualification jusqu'au Sprint 6b.
+Voir [S4.04](docs/sprint-4/S4.04-superset-qualification.md) pour les versions,
+procédures, preuves et limites.

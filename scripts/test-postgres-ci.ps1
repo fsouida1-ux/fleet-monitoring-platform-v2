@@ -49,6 +49,11 @@ try {
     if (Compare-Object (($expectedCore + @('clickhouse','analytics-consumer','clickhouse-schema','scheduled-jobs-analytics')) | Sort-Object) ($analyticsServices | Sort-Object)) {
         throw 'Unexpected core/analytics services.'
     }
+    Invoke-CheckedDocker @compose --profile analytics --profile bi config --quiet
+    $biServices = @(Invoke-CheckedDocker @compose --profile analytics --profile bi config --services)
+    if (Compare-Object (($analyticsServices + @('superset-init','superset')) | Sort-Object) ($biServices | Sort-Object)) {
+        throw 'Unexpected core/analytics/bi services.'
+    }
     $started = $true
     Invoke-CheckedDocker @compose up -d --wait --wait-timeout 180 postgres
 

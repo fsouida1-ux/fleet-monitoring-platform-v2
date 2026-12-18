@@ -94,7 +94,7 @@ flowchart TB
 Les agrégations restent dans le service MVP metrics-aggregator. Les scans
 et le monitoring sont séparés dans scheduled-jobs-core depuis S3.05.
 
-## Extension analytique — état S4.03
+## Extension analytique — état S4.04
 
 Le profil core demeure opérationnel indépendamment du profil analytics.
 Le second profil ajoute ClickHouse, le consumer analytique, un service
@@ -130,7 +130,10 @@ flowchart LR
     ST -->|contrôles puis EXCHANGE| M
     SC -->|DDL additif| CH
     SC -->|succès requis| J
-    M -.->|S4.04 qualification BI| S[Superset]
+    M -->|SELECT fleet_bi, profil bi| S[Superset]
+    I[superset-init] -->|provisionnement et migrations| SM[(PostgreSQL superset_meta)]
+    I -->|succès requis| S
+    S -->|métadonnées fleet_superset| SM
     R -.->|S6a calcul GPS| G
 ```
 
@@ -142,3 +145,15 @@ mais il n'existe pas de transaction distribuée entre ClickHouse et PostgreSQL
 ni de publication atomique commune à plusieurs marts. Les dimensions
 sont versionnées (état courant) ; les identifiants métiers restent conservés
 dans les faits. Les dashboards existants demeurent inchangés.
+
+### Profil BI (qualification locale)
+
+Superset interroge seulement les marts avec le compte ClickHouse fleet_bi.
+La base superset_meta, dans la même instance PostgreSQL, stocke les comptes,
+connexions, datasets et graphiques. Le service ponctuel superset-init
+crée le rôle dédié fleet_superset et la base si absents, applique les
+migrations Superset et initialise le compte local. Le serveur web ne reçoit
+pas les identifiants opérationnels. Le profil bi reste optionnel ;
+le serveur est exposé uniquement sur 127.0.0.1. Aucun service Redis/Celery
+n'est déployé. L'usage synchrone local est validé, pas la production
+multi-workers ni les dashboards définitifs.

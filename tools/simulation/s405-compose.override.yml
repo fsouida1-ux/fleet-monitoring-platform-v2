@@ -1,0 +1,24 @@
+# Disposable acceptance project only.
+services:
+  analytics-consumer:
+    restart: "no"
+  analytics-probe:
+    profiles: [analytics]
+    build:
+      context: .
+      dockerfile: services/analytics-consumer/Dockerfile
+    entrypoint: ["python", "/probe/s405_analytics_acceptance.py"]
+    volumes:
+      - ./tools/simulation:/probe:ro
+    environment:
+      S405_ISOLATED: "1"
+      S405_START: "${S405_START:?Set S405_START}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_ANALYTICS_PASSWORD: ${CLICKHOUSE_ANALYTICS_PASSWORD:-}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    restart: "no"

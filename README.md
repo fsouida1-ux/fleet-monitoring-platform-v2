@@ -313,7 +313,7 @@ docker compose --profile core --profile analytics up -d --build
 
 Le smoke test utilise un projet Docker isolé. Le profil analytics seul
 ne démarre pas Kafka ni PostgreSQL : utiliser les deux profils pour
-l'ingestion complète. Les crash tests analytiques sont prévus en S4.05.
+l'ingestion complète. Les crash tests analytiques sont validés en S4.05.
 Voir [S4.02](docs/sprint-4/S4.02-analytics-consumer.md) pour les garanties,
 les tests, les limites et les paramètres.
 
@@ -369,3 +369,18 @@ de qualification affiche 1 commande CANCELLED et 2 DELIVERED.
 Le profil BI reste désactivé hors qualification jusqu'au Sprint 6b.
 Voir [S4.04](docs/sprint-4/S4.04-superset-qualification.md) pour les versions,
 procédures, preuves et limites.
+
+
+### Acceptation analytique (S4.05)
+
+```powershell
+.\scripts\test-s405-acceptance.ps1
+```
+
+Campagne manuelle isolée : six SIGKILL, panne réelle de ClickHouse,
+rejeu et rapprochement de 1 000 nouveaux événements (500 GPS et 500
+commandes, plus 12 historiques). Aucun événement perdu, aucun doublon
+logique, aucune DLQ et lag final nul lors de l'acceptation locale.
+Les doublons physiques temporaires sont mesurés avant les fusions.
+Voir [S4.05](docs/sprint-4/S4.05-analytics-crash-acceptance.md) et le
+[bilan du Sprint 4](docs/sprint-4/SPRINT-4-SUMMARY.md).

@@ -1,0 +1,10 @@
+# Add only during deterministic crash/replay checkpoints.
+services:
+  analytics-consumer:
+    command: ["python", "/app/src/s405_crash_probe.py"]
+    volumes:
+      - ./tools/simulation/s405_crash_probe.py:/app/src/s405_crash_probe.py:ro
+    environment:
+      S405_ISOLATED: "1"
+      S405_MODE: "${S405_MODE:-observe}"
+      S405_EVENT_ID: "${S405_EVENT_ID:-unset}"

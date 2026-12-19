@@ -7,7 +7,8 @@ from delivery_shared.config import (
     get_alert_scan_interval_seconds, get_speed_expiry_minutes, get_lag_interval_seconds,
     get_cdc_interval_seconds, get_threshold_interval_seconds, get_technical_thresholds,
 )
-from delivery_shared.monitoring_jobs import scan_alerts, collect_lag, collect_cdc_unavailable
+from delivery_shared.monitoring_jobs import scan_alerts, collect_lag
+from delivery_shared.cdc_monitoring import CdcSettings, collect_cdc
 from delivery_shared.technical_thresholds import evaluate
 from delivery_shared.scheduler import Job, JobRunner, run_jobs
 from delivery_shared.shutdown import ShutdownController
@@ -20,6 +21,7 @@ def main():
     inactive = get_driver_inactive_minutes()
     expiry = get_speed_expiry_minutes()
     thresholds = get_technical_thresholds()
+    cdc = CdcSettings.from_env()
     shutdown = ShutdownController()
     shutdown.install()
 
@@ -30,7 +32,7 @@ def main():
     jobs = [
         Job("alert_scan",get_alert_scan_interval_seconds(),lambda cur: scan_alerts(cur,inactive,expiry)),
         Job("consumer_lag",get_lag_interval_seconds(),lambda cur: collect_lag(cur,bootstrap)),
-        Job("cdc_collection",get_cdc_interval_seconds(),collect_cdc_unavailable),
+        Job("cdc_collection",get_cdc_interval_seconds(),lambda cur: collect_cdc(cur,cdc)),
         Job("technical_thresholds",get_threshold_interval_seconds(),lambda cur: evaluate(cur,thresholds)),
     ]
     run_jobs(jobs,JobRunner(connect),shutdown)

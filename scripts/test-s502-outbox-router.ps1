@@ -44,6 +44,8 @@ try {
     $topic='orders-events-cdc-test'
     $topics=@('exec','-T','kafka','/opt/kafka/bin/kafka-topics.sh','--bootstrap-server','kafka:19092')
     D @compose @topics --create --if-not-exists --topic $topic --partitions 3 --replication-factor 1 --config retention.ms=604800000
+    D @compose @topics --create --if-not-exists --topic __debezium-heartbeat.fleet-orders-cdc-test --partitions 1 --replication-factor 1 --config cleanup.policy=compact
+    D @compose @topics --create --if-not-exists --topic fleet-orders-cdc-test.technical.cdc_heartbeat --partitions 1 --replication-factor 1 --config retention.ms=86400000
     $description=(D @compose @topics --describe --topic $topic) -join "`n"
     Write-Host $description
     if ($description -notmatch 'PartitionCount:\s*3\b' -or

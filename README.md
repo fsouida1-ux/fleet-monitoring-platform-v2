@@ -407,3 +407,28 @@ redémarrage PostgreSQL contrôlé et mise à jour du .env privé
 bascule restent des travaux ultérieurs du Sprint 5.
 Voir [S5.01](docs/sprint-5/S5.01-cdc-infrastructure-qualification.md)
 pour les versions, procédures, preuves et limites.
+
+
+### Qualification Outbox Event Router (S5.02)
+
+Le connecteur `fleet-orders-cdc-test` est configuré dans
+`infrastructure/cdc/orders-test-connector.json`. Il utilise le slot
+`fleet_outbox_test`, la publication INSERT-only et `snapshot.mode=no_data`.
+Le SMT produit le payload JSON canonique, la clé order_id et les headers
+id/type sur `orders-events-cdc-test`. Le secret est résolu par un fournisseur
+de configuration limité aux paramètres CDC ; aucune valeur secrète
+n'est stockée dans le JSON du connecteur.
+
+Depuis l'environnement Python existant et Docker Desktop :
+
+```powershell
+.\scripts\test-s502-outbox-router.ps1
+```
+
+Le scénario isolé a comparé neuf événements nouveaux via CDC avec ceux
+publiés par db-producer : 21 événements sur orders-events (12 historiques
++ 9 nouveaux) et 9 sur orders-events-cdc-test, sans extra. La publication
+UPDATE/DELETE et la republication historique sont exclues dans ce scénario.
+Le profil core et le chemin de production demeurent inchangés.
+Voir [S5.02](docs/sprint-5/S5.02-outbox-event-router.md) pour le contrat,
+la preuve et les limites avant la bascule.

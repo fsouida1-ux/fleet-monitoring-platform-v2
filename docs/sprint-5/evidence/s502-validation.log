@@ -1,0 +1,24 @@
+S5.02 — extraits transmis le 19 décembre 2026.
+Première tentative :
+9 passed in 0.03s
+KafkaConfigurationError: Unrecognized configs: {'api_version_auto_timeout_ms'}
+Correctif : retrait de cette option du seul consumer Python de qualification.
+
+Seconde tentative, projet fleet-s502-df1b99e7e131 :
+Created topic orders-events-cdc-test.
+PartitionCount: 3 ReplicationFactor: 1 Configs: retention.ms=604800000
+[PASS] 12 historical events really ACKed by db-producer; test topic empty.
+[PASS] Test connector RUNNING, slot active, credential placeholder stored (not plaintext).
+[PASS] 8 events: exact JSON object, nulls/numbers, Kafka keys, id/type headers, sequences.
+[PASS] db-producer continues on orders-events; 12 historical IDs absent from CDC.
+[PASS] Published UPDATEs and DELETE emitted no business event or tombstone; later INSERT received.
+[PASS] Final reconciliation: CDC 9 new / production 21 (12 historical + 9 new); zero extras.
+S5.02 OUTBOX EVENT ROUTER ACCEPTANCE PASSED
+[+] down 9/9
+Six conteneurs, deux volumes et un réseau du projet isolé supprimés.
+
+Régression locale :
+467 passed, 218 warnings, 104 subtests passed in 1.26s
+git diff --check : aucun problème signalé.
+Branche : feature/s5.02-outbox-event-router.
+Campagne PostgreSQL et CI de la PR : à confirmer lors des checks CI.

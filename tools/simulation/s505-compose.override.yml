@@ -1,0 +1,12 @@
+# Disposable S5.05 project only. Never apply to a persistent deployment.
+services:
+  kafka-connect:
+    restart: "no"
+  processing-consumer:
+    restart: "no"
+    environment:
+      S505_ISOLATED: "1"
+  analytics-consumer:
+    restart: "no"
+    environment:
+      S505_ISOLATED: "1"

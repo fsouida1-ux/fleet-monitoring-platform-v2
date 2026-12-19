@@ -129,15 +129,15 @@ def drain_consumers():
     print(f"[PASS] Both consumer groups committed to {end}", flush=True)
 
 
-def ch_rows(sql):
+def ch_rows(sql, compose_runner=compose):
     # SQL is a static test query. Password expansion happens inside the container.
-    raw = compose("exec", "-T", "clickhouse", "sh", "-c",
+    raw = compose_runner("exec", "-T", "clickhouse", "sh", "-c",
                   'exec clickhouse-client --user fleet_analytics --password "$CLICKHOUSE_ANALYTICS_PASSWORD" --query "$1"',
                   "sh", sql + " FORMAT JSONEachRow", capture=True)
     return [json.loads(line) for line in raw.splitlines() if line.strip()]
 
 
-def reconcile(conn):
+def reconcile(conn, compose_runner=compose):
     drain_consumers()
     expected = source(conn, cdc=False)
     records = snapshot(PROD)
@@ -161,7 +161,7 @@ def reconcile(conn):
     require(query(conn, """SELECT count(*) FROM orders o WHERE o.event_seq IS DISTINCT FROM
         (SELECT max(h.event_seq) FROM order_status_history h WHERE h.order_id=o.order_id)""") == [(0,)],
         "History not caught up to source")
-    logical = ch_rows("SELECT event_id,source_topic,source_partition,source_offset,raw_payload FROM raw.order_events FINAL")
+    logical = ch_rows("SELECT event_id,source_topic,source_partition,source_offset,raw_payload FROM raw.order_events FINAL", compose_runner)
     require(len(logical) == len(expected) and {r["event_id"] for r in logical} == set(expected),
             "ClickHouse logical identities mismatch")
     by_offset = {(r.partition, r.offset): r for r in records}
@@ -171,7 +171,7 @@ def reconcile(conn):
                 and parse_payload(rec.value)["event_id"] == row["event_id"]
                 and same_json(parse_payload(row["raw_payload"]), expected[row["event_id"]][2]),
                 "ClickHouse raw provenance/payload mismatch")
-    physical = int(ch_rows("SELECT count() AS n FROM raw.order_events")[0]["n"])
+    physical = int(ch_rows("SELECT count() AS n FROM raw.order_events", compose_runner)[0]["n"])
     require(physical >= len(logical), "ClickHouse physical count below logical count")
     print(f"[PASS] source={len(expected)} Kafka={len(records)} PG={len(history)} "
           f"CH_logical={len(logical)} CH_physical={physical} "

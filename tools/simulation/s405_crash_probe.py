@@ -40,7 +40,9 @@ def install_probe(core, mode, event_id, emit, block):
 
 def main():
     if (os.getenv("S405_ISOLATED") != "1"
-            or os.getenv("POSTGRES_DB") != "fleet_s405"
+            or (os.getenv("POSTGRES_DB") != "fleet_s405"
+                and not (os.getenv("POSTGRES_DB") == "fleet_s505"
+                         and os.getenv("S505_ISOLATED") == "1"))
             or os.getenv("CLICKHOUSE_HOST") != "clickhouse"
             or os.getenv("KAFKA_BOOTSTRAP_SERVERS") != "kafka:19092"):
         raise RuntimeError("Isolated project required")

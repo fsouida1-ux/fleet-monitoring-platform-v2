@@ -10,7 +10,12 @@ DO $$
 BEGIN
     IF current_user <> 'fleet_cdc' OR NOT has_table_privilege(current_user,'public.outbox_events','SELECT')
        OR has_table_privilege(current_user,'public.orders','SELECT')
-       OR has_table_privilege(current_user,'public.outbox_events','UPDATE') THEN
+       OR has_table_privilege(current_user,'public.outbox_events','UPDATE')
+       OR NOT has_table_privilege(current_user,'technical.cdc_heartbeat','INSERT')
+       OR NOT has_table_privilege(current_user,'technical.cdc_heartbeat','DELETE')
+       OR NOT has_table_privilege(current_user,'technical.cdc_heartbeat','SELECT')
+       OR has_table_privilege(current_user,'technical.cdc_heartbeat','UPDATE,TRUNCATE')
+       OR has_table_privilege(current_user,'technical.pipeline_metrics','SELECT,INSERT,UPDATE,DELETE') THEN
         RAISE EXCEPTION 'CDC permissions check failed';
     END IF;
 END $$;

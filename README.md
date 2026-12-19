@@ -432,3 +432,53 @@ UPDATE/DELETE et la republication historique sont exclues dans ce scénario.
 Le profil core et le chemin de production demeurent inchangés.
 Voir [S5.02](docs/sprint-5/S5.02-outbox-event-router.md) pour le contrat,
 la preuve et les limites avant la bascule.
+
+### Monitoring CDC et heartbeat (S5.03)
+
+Le scheduler core échantillonne Kafka Connect REST et
+`pg_replication_slots` lorsque `CDC_MONITORING_ENABLED=true`.
+Par défaut (`false`), les métriques ont une valeur NULL et le statut
+UNAVAILABLE ; le profil CDC reste optionnel. Activer seulement après
+enregistrement du connecteur attendu. Pour S5.03, les noms ciblent le
+connecteur et le slot de qualification de S5.02.
+
+| Métrique | Signification |
+|---|---|
+| cdc_connector_running | 1 si connecteur et unique tâche RUNNING, 0 si indisponibilité observée, NULL si état inconnu |
+| cdc_slot_active | 1 si slot actif, 0 si inactif, NULL si absent/inapplicable |
+| cdc_lag_bytes | Distance WAL courant - confirmed_flush_lsn, en octets |
+| cdc_wal_retained_bytes | Distance WAL courant - restart_lsn, estimation de la rétention du slot |
+
+Les tags des métriques du slot contiennent les trois LSN. Le retard
+en octets ne représente ni une durée ni la taille exacte des fichiers
+du répertoire pg_wal. Les alertes existantes utilisent les seuils
+configurables (120 s non RUNNING et 1 000 000 000 octets par défaut).
+Un endpoint inaccessible pour un déploiement attendu signale une
+indisponibilité ; une réponse invalide n'est pas une mesure de santé.
+
+Le heartbeat Debezium est configuré à 5 s ; le worker vide ses offsets
+toutes les 10 s par défaut. Le topic technique
+`__debezium-heartbeat.fleet-orders-cdc-test` est créé explicitement par
+les scripts de qualification, avec une partition et compaction. Le SMT
+Outbox ne s'applique qu'au topic source de l'Outbox. Après l'échec
+du heartbeat natif seul, l'exception technique approuvée S5.03 ajoute
+`technical.cdc_heartbeat` à la publication INSERT-only (aucune autre
+table métier capturée). `heartbeat.action.query` remplace la ligne
+technique par DELETE + INSERT dans une seule instruction SQL ; seul
+l'INSERT est publié sur `fleet-orders-cdc-test.technical.cdc_heartbeat`
+(topic technique à une partition, rétention 24 h, créé par les scripts).
+Le rôle CDC dispose de SELECT/INSERT/DELETE sur cette seule table technique ;
+l'Outbox reste en lecture seule et les tables métier restent interdites.
+La qualification vérifie la progression du LSN avec des écritures hors
+Outbox dans la même base. Le slot existant n'est pas supprimé.
+
+```powershell
+.\scripts\test-s503-cdc-monitoring.ps1
+```
+
+Ce scénario crée son propre projet et ses volumes temporaires. Il
+ne bascule pas le chemin de production ; le db-producer reste actif.
+Ne jamais supprimer un slot permanent pour résoudre une alerte WAL.
+
+Voir [S5.03](docs/sprint-5/S5.03-cdc-monitoring-heartbeat.md) pour les
+preuves, les paramètres, les corrections de qualification et les limites.

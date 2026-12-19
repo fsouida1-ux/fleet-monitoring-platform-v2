@@ -1,0 +1,37 @@
+S5.04 — Extraits des résultats locaux transmis le 19 décembre 2026.
+Projet fleet-s504-2c758a424618, branche feature/s5.04-cdc-cutover-rollback.
+Base db9ca3b.
+
+8 passed in 0.05s
+=== 2. BASELINE LEGACY PUBLISHER ===
+[PASS] source=19 Kafka=19 PG=19 CH_logical=19 CH_physical=19 transport_duplicates=0 missing=0 DLQ=0
+[PASS] Existing records published through legacy only; fresh CDC state.
+=== 3. NEW PRODUCTION CONNECTOR + REAL OVERLAP ===
+[PASS] WAL confirmed=0/1AFBF10, target=0/1AF1CA0, restart=0/1AF2C48, lag_bytes=328
+[PASS] source=26 Kafka=33 PG=26 CH_logical=26 CH_physical=26 transport_duplicates=7 missing=0 DLQ=0
+[PASS] All overlap identities seen from BOTH publishers; V1/baseline not republished by CDC.
+=== 4. SOLE CDC PUBLISHER ===
+[PASS] WAL confirmed=0/1B0E748, target=0/1B01908, restart=0/1B044A8, lag_bytes=4920
+[PASS] source=33 Kafka=40 PG=33 CH_logical=33 CH_physical=33 transport_duplicates=7 missing=0 DLQ=0
+[PASS] CDC alone, legacy stopped/scale=0, rollback flags preserved.
+=== 5. REAL OUTAGE AND ROLLBACK ===
+[PASS] source=40 Kafka=54 PG=40 CH_logical=40 CH_physical=40 transport_duplicates=14 missing=0 DLQ=0
+[PASS] Rollback recovered outage writes; CDC-only rows replayed with identical IDs and no double effects.
+=== 6. RE-CUTOVER USING SAME PRODUCTION SLOT ===
+[PASS] WAL confirmed=0/1B37DE8, target=0/1B25678, restart=0/1B0F5E0, lag_bytes=4944
+[PASS] source=47 Kafka=75 PG=47 CH_logical=47 CH_physical=61 transport_duplicates=28 missing=0 DLQ=0
+[PASS] WAL confirmed=0/1B5E588, target=0/1B405F0, restart=0/1B436C8, lag_bytes=3688
+[PASS] Both consumer groups committed to {TopicPartition(topic='orders-events', partition=0): 35, TopicPartition(topic='orders-events', partition=1): 29, TopicPartition(topic='orders-events', partition=2): 18}
+[PASS] source=54 Kafka=82 PG=54 CH_logical=54 CH_physical=54 transport_duplicates=28 missing=0 DLQ=0
+[PASS] Re-cutover qualified; same slot, no loss/duplicate business effects.
+S5.04 CDC CUTOVER & ROLLBACK ACCEPTANCE PASSED
+[+] down 14/14
+9 conteneurs, 4 volumes, 1 réseau temporaires supprimés.
+
+Régression locale :
+488 passed, 218 warnings, 104 subtests passed in 2.25s
+14 passed, 218 warnings in 2.08s
+PostgreSQL regression checks passed.
+git diff --check : aucun problème signalé.
+CI distante PR : à confirmer.
+Aucune bascule sur les volumes historiques.

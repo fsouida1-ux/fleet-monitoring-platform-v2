@@ -1,0 +1,10 @@
+# Explicit CDC-only mode. Apply only after overlap and reconciliation.
+# Always use the same Compose project and this override for CDC-only restarts.
+services:
+  db-producer:
+    scale: 0
+  scheduled-jobs-core:
+    environment:
+      CDC_MONITORING_ENABLED: "true"
+      CDC_CONNECTOR_NAME: fleet-orders-cdc-prod
+      CDC_SLOT_NAME: fleet_outbox

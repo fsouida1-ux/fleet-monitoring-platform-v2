@@ -482,3 +482,25 @@ Ne jamais supprimer un slot permanent pour résoudre une alerte WAL.
 
 Voir [S5.03](docs/sprint-5/S5.03-cdc-monitoring-heartbeat.md) pour les
 preuves, les paramètres, les corrections de qualification et les limites.
+
+### Bascule CDC et rollback (S5.04)
+
+La configuration `infrastructure/cdc/orders-prod-connector.json`
+définit le connecteur distinct `fleet-orders-cdc-prod` (slot
+`fleet_outbox`, destination `orders-events`). Le mode historique
+reste le défaut. Après preuve du chevauchement, l'override
+`docker-compose.cdc-active.yml` fixe le producteur historique à
+zéro replica et cible les métriques du nouveau connecteur.
+Conserver `published` et le code du producteur jusqu'à la validation
+finale S5.05 (décision validée pour préserver le rollback).
+Ne pas appliquer l'override sur la stack réelle avant qualification.
+
+```powershell
+.\scripts\test-s504-cutover-rollback.ps1
+```
+
+Le scénario isolé compare les deux producteurs, les deux vrais
+consumers, les offsets, les positions WAL, les identités et les
+effets dans PostgreSQL et ClickHouse. Il qualifie bascule, rollback
+et nouvelle bascule sans supprimer de slot pendant le test.
+Voir [le runbook S5.04](docs/sprint-5/S5.04-cdc-cutover-runbook.md).

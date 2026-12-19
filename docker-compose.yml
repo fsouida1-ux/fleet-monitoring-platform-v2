@@ -112,6 +112,12 @@ services:
       CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
       CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      # Resolve only the CDC database name/password at runtime; keep placeholders in connector JSON.
+      CDC_POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      CDC_POSTGRES_PASSWORD: ${CDC_POSTGRES_PASSWORD:-}
+      CONNECT_CONFIG_PROVIDERS: fleetenv
+      CONNECT_CONFIG_PROVIDERS_FLEETENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_FLEETENV_PARAM_ALLOWLIST_PATTERN: 'CDC_POSTGRES_(DB|PASSWORD)'
       KAFKA_HEAP_OPTS: "-Xms256m -Xmx768m"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS --max-time 5 http://localhost:8083/connectors >/dev/null"]

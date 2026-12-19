@@ -1,0 +1,26 @@
+S5.01 — extraits et synthèse des résultats transmis le 19 décembre 2026.
+Première tentative (extraits du terminal) :
+Digest: sha256:047b19fa7ab3ba4a89bef828975f6a33123a61785a551a6d360cda13e27853a2
+[PASS] Core alone creates no CDC role, publication or slot.
+[PASS] PostgreSQL WAL level logical.
+[PASS] Outbox SELECT, denied orders SELECT, temporary pgoutput slot.
+[PASS] Outbox rows, payload identities and published unchanged after provisioning twice.
+[PASS] Insert-only publication.
+[PASS] Temporary slot removed on disconnect; no persistent slot.
+Kafka Connect runtime version: 3.9.0
+[FAIL] Expected Kafka Connect runtime version 3.8.0.
+Correctif : version attendue 3.9.0 et digest observé figé.
+Exécution corrigée (extrait du terminal) :
+S5.01 CDC QUALIFICATION PASSED
+[+] down 8/8
+Nettoyage annoncé : conteneurs kafka-connect, cdc-init, kafka-init, kafka, postgres,
+volumes postgres_data et kafka_data, réseau du projet fleet-s501-360e144268e9.
+
+Régression locale (extraits du terminal) :
+458 passed, 218 warnings, 104 subtests passed in 2.45s
+14 passed, 218 warnings in 2.34s
+PostgreSQL regression checks passed.
+Projets et volumes de qualification et de régression isolés supprimés.
+git diff --check : aucun problème signalé.
+Branche : feature/s5.01-cdc-infrastructure-qualification.
+CI de la PR : non exécutée au moment de cette preuve.

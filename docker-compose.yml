@@ -5,6 +5,8 @@ services:
     profiles: [core]
     image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
     restart: unless-stopped
+    # Logical decoding is enabled even without CDC; no slot is created here.
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
@@ -63,6 +65,61 @@ services:
       - ./infrastructure/kafka:/scripts:ro
     entrypoint: ["/bin/sh", "/scripts/create_topics.sh"]
     restart: "no"
+
+  # Prepare a dedicated role and insert-only publication for fresh/existing V2 databases.
+  # No persistent replication slot and no connector are created in S5.01.
+  cdc-init:
+    profiles: [cdc]
+    image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/opt/fleet-cdc/prepare-postgres.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      CDC_POSTGRES_PASSWORD: ${CDC_POSTGRES_PASSWORD:-}
+    volumes:
+      - ./infrastructure/cdc:/opt/fleet-cdc:ro
+    restart: "no"
+
+  # Kafka Connect with bundled PostgreSQL connector and Outbox Event Router.
+  # Candidate image digest observed during S5.01 (2026-12-19); qualification ongoing.
+  kafka-connect:
+    profiles: [cdc]
+    image: quay.io/debezium/connect:3.0.1.Final@sha256:047b19fa7ab3ba4a89bef828975f6a33123a61785a551a6d360cda13e27853a2
+    restart: unless-stopped
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      cdc-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${CDC_CONNECT_PORT:-8083}:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: fleet-cdc-connect
+      CONFIG_STORAGE_TOPIC: fleet-cdc-connect-configs
+      OFFSET_STORAGE_TOPIC: fleet-cdc-connect-offsets
+      STATUS_STORAGE_TOPIC: fleet-cdc-connect-status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_PARTITIONS: "3"
+      CONNECT_STATUS_STORAGE_PARTITIONS: "1"
+      CONNECT_KEY_CONVERTER: org.apache.kafka.connect.storage.StringConverter
+      CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_REST_ADVERTISED_HOST_NAME: kafka-connect
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx768m"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 5 http://localhost:8083/connectors >/dev/null"]
+      interval: 10s
+      timeout: 8s
+      retries: 18
+      start_period: 30s
+    stop_grace_period: 30s
 
   # Kafka monitoring interface
   kafbat:

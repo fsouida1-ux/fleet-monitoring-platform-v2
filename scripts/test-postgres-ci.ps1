@@ -54,6 +54,11 @@ try {
     if (Compare-Object (($analyticsServices + @('superset-init','superset')) | Sort-Object) ($biServices | Sort-Object)) {
         throw 'Unexpected core/analytics/bi services.'
     }
+    Invoke-CheckedDocker @compose --profile cdc config --quiet
+    $cdcServices = @(Invoke-CheckedDocker @compose --profile cdc config --services)
+    if (Compare-Object (($expectedCore + @('cdc-init','kafka-connect')) | Sort-Object) ($cdcServices | Sort-Object)) {
+        throw 'Unexpected core/CDC services.'
+    }
     $started = $true
     Invoke-CheckedDocker @compose up -d --wait --wait-timeout 180 postgres
 

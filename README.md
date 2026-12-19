@@ -384,3 +384,26 @@ logique, aucune DLQ et lag final nul lors de l'acceptation locale.
 Les doublons physiques temporaires sont mesurés avant les fusions.
 Voir [S4.05](docs/sprint-4/S4.05-analytics-crash-acceptance.md) et le
 [bilan du Sprint 4](docs/sprint-4/SPRINT-4-SUMMARY.md).
+
+
+### Qualification de l'infrastructure CDC (S5.01)
+
+Le profil optionnel `cdc` ajoute `cdc-init` (rôle et publication
+PostgreSQL limités à l'Outbox) et `kafka-connect` (Debezium 3.0.1.Final,
+runtime Connect 3.9.0, image figée). Le broker Kafka 3.8.0 et
+`db-producer` restent inchangés. Le WAL logique est configuré sur
+PostgreSQL ; aucun slot permanent ni connecteur métier n'est créé.
+
+Qualification locale sur un projet isolé, sans modification du .env :
+
+```powershell
+.\scripts\test-s501-qualification.ps1
+```
+
+La qualification infrastructure et les régressions locales ont réussi.
+Avant toute activation sur un volume historique, prévoir sauvegarde,
+redémarrage PostgreSQL contrôlé et mise à jour du .env privé
+(`CDC_POSTGRES_PASSWORD`). La publication métier, le heartbeat et la
+bascule restent des travaux ultérieurs du Sprint 5.
+Voir [S5.01](docs/sprint-5/S5.01-cdc-infrastructure-qualification.md)
+pour les versions, procédures, preuves et limites.

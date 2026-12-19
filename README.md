@@ -491,9 +491,10 @@ définit le connecteur distinct `fleet-orders-cdc-prod` (slot
 reste le défaut. Après preuve du chevauchement, l'override
 `docker-compose.cdc-active.yml` fixe le producteur historique à
 zéro replica et cible les métriques du nouveau connecteur.
-Conserver `published` et le code du producteur jusqu'à la validation
-finale S5.05 (décision validée pour préserver le rollback).
-Ne pas appliquer l'override sur la stack réelle avant qualification.
+Conserver `published` et le code du producteur jusqu'à la bascule
+effective sur les volumes historiques et une décision explicite de retrait
+(écart au §6.4 accepté à la clôture de S5.05). Le mode historique
+reste le défaut ; appliquer le runbook avant toute bascule réelle.
 
 ```powershell
 .\scripts\test-s504-cutover-rollback.ps1
@@ -504,3 +505,37 @@ consumers, les offsets, les positions WAL, les identités et les
 effets dans PostgreSQL et ClickHouse. Il qualifie bascule, rollback
 et nouvelle bascule sans supprimer de slot pendant le test.
 Voir [le runbook S5.04](docs/sprint-5/S5.04-cdc-cutover-runbook.md).
+
+### Crash tests CDC (S5.05)
+
+```powershell
+.\scripts\test-s505-cdc-crashes.ps1
+```
+
+Cette campagne isolée réutilise les sondes de crash S3.06 (opérationnel)
+et S4.05 (analytique), sans les importer en production. Les sondes
+n'acceptent S5.05 que pour la base jetable fleet_s505 et les garde-fous
+d'isolation. Le scénario démarre le connecteur de production dans le
+projet temporaire, conserve la baseline V1 et un événement sentinelle
+de chevauchement, puis génère exactement 1 000 nouveaux événements
+de commandes par le trigger et Debezium seul. Aucun événement de
+campagne n'est écrit directement dans Kafka. Les deux groupes réels
+sont arrêtés par SIGKILL trois fois avant et trois fois après écriture
+durable, avec contrôle de l'offset et de l'effet avant et après
+redémarrage. Un arrêt brutal de Connect après une transaction de
+commandes est suivi de nouvelles écritures pendant l'arrêt ; le même
+slot et les offsets persistés doivent reprendre sans reset.
+
+La réconciliation finale contrôle IDs, payloads, provenance, historique
+et offsets des deux consumers, ClickHouse FINAL et DLQ. Les douze
+événements historiques et la sentinelle de bascule sont comptés
+séparément des 1 000 IDs CDC. La campagne a réussi : 1 013 identités
+source, 1 014 messages Kafka, 1 013 effets logiques dans chaque
+destination, zéro perte et zéro DLQ. Le scénario ne retire ni published ni db-producer
+et ne modifie pas les volumes historiques. L'acceptation ne simule pas
+un crash déterministe du connecteur entre ACK Kafka et flush d'offset ;
+elle vérifie un SIGKILL réel avec récupération du backlog WAL.
+
+Voir [S5.05](docs/sprint-5/S5.05-cdc-crash-tests-acceptance.md),
+[les preuves](docs/sprint-5/evidence/s505-validation.log) et
+[le bilan du Sprint 5](docs/sprint-5/SPRINT-5-SUMMARY.md).

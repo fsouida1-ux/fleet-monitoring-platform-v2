@@ -40,7 +40,9 @@ def install_probe(core, mode, event_id, emit, block, *, topic="gps-events", part
 
 
 def main():
-    if (os.environ.get("POSTGRES_DB") != "fleet_s306"
+    if ((os.environ.get("POSTGRES_DB") != "fleet_s306"
+             and not (os.environ.get("POSTGRES_DB") == "fleet_s505"
+                      and os.environ.get("S505_ISOLATED") == "1"))
             or os.environ.get("KAFKA_BOOTSTRAP_SERVERS") != "kafka:19092"
             or os.environ.get("S306_ISOLATED") != "1"):
         raise RuntimeError("Crash probe requires isolated test project")

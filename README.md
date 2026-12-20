@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Le Sprint 6b est qualifié techniquement : datasets, deux dashboards et export/import Superset. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Le Sprint 6b est clôturé : datasets, deux dashboards et export/import Superset. La campagne de performance S7.01 est qualifiée. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -722,3 +722,26 @@ l'ensemble de la base de métadonnées Superset.
 Voir le [runbook S6b.03](docs/sprint-6b/S6b.03-export-import-acceptance.md),
 [les preuves](docs/sprint-6b/evidence/s6b03-validation.log)
 et [le bilan du Sprint 6b](docs/sprint-6b/SPRINT-6B-SUMMARY.md).
+
+### Performance et observabilité (S7.01)
+
+Une campagne jetable CDC-only après overlap génère 1000 commandes
+CREATED et 1000 GPS V2, vérifie les identités des deux destinations et
+mesure le débit, la latence de réception, le lag ainsi que les ressources.
+
+```powershell
+.\scripts\test-s701-performance.ps1 -EventsPerStream 1000
+```
+
+Résultat local Windows du 20 décembre 2026 : 2000 événements logiques
+en 111,5 s, 17,937 événements/s, zéro perte, zéro DLQ, lag final nul
+pour les deux groupes. Le P95 de réception est compris entre 1,228
+et 2,231 s pour ClickHouse et 70,268 à 106,699 s pour PostgreSQL,
+sur cette rafale contrôlée ; le consumer opérationnel constitue la
+limite observée. 52 relevés ressources ; pic mémoire cumulé
+échantillonné ~1,76 GiB sur huit conteneurs. Pas de SLA ni de
+capacité maximale déduits de ce test local.
+Le rapport JSON est conservé dans
+[reporting/performance/s701-report.json](reporting/performance/s701-report.json).
+Voir [le rapport S7.01](docs/sprint-7/S7.01-performance-observability.md)
+et [les preuves](docs/sprint-7/evidence/s701-validation.log).

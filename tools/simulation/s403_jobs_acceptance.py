@@ -87,7 +87,7 @@ def main():
                 counts = dict(cur.fetchall())
             return all(counts.get(job, 0) >= 2 for job in ANALYTICS_JOBS)
 
-        wait("all seven jobs audited successfully in at least two cycles", repeated)
+        wait("all configured jobs audited successfully in at least two cycles", repeated)
         orders(analytics, [order(77, "s403-jobs-77-2", 2, 1, "ASSIGNED")])
         wait("new source event published by next scheduled rebuild", lambda:
              bi.query("SELECT status FROM marts.fact_deliveries WHERE order_id=77").result_rows == [("ASSIGNED",)])

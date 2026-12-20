@@ -181,23 +181,35 @@ def reconcile(cur, client, now=None, *, mart_interval=300, job_duration=None, mi
         for key, value in (report or {}).items():
             # Decimal exactness is retained in comparison; metric storage is double.
             _metric(cur, now, "analytics_reconciliation_"+key, float(value), stream_tags)
-        if severity != "INFO":
+        if severity == "ALERT":
+            LOG.error("analytics reconciliation stream=%s status=%s cutoff=%s",stream,status,t)
+        elif severity == "WARNING":
             LOG.warning("analytics reconciliation stream=%s status=%s cutoff=%s",stream,status,t)
-    # Freshness: event-to-receipt for the newest raw record, and latest represented
-    # source ingestion vs the observation time. This is coverage age, not per-row
-    # delivery-mart publication latency.
-    delivery_latest = _ch(client,"SELECT maxOrNull(received_at) FROM marts.fact_deliveries")[0][0]
-    gps_latest = _ch(client, """SELECT maxOrNull(r.received_at) FROM (SELECT * FROM raw.gps_events FINAL) r
-        INNER JOIN (SELECT * FROM marts.fact_gps FINAL) f
-        ON r.event_id=f.event_id AND r.driver_id=f.driver_id AND r.event_time=f.event_time
-        AND r.ingest_version=f.source_ingest_version""")[0][0]
-    for stream,mart_latest in (("orders",_ch_utc(delivery_latest)),("gps",_ch_utc(gps_latest))):
-        received,event = latest[stream]
-        for key,value in (("event_to_ingestion",seconds(received,event)),
-                          ("raw_age",seconds(now,received)),
-                          ("mart_coverage_age",seconds(now,mart_latest)),
-                          ("raw_to_mart_coverage_gap",seconds(received,mart_latest))):
-            _metric(cur,now,"analytics_freshness_"+key+"_seconds",value,{"stream":stream},
-                    "WARNING" if value is None or value<0 else "INFO")
+    measure_freshness(cur, client, now, latest=latest)
     return {"watermark":wm,"orders":orders,"gps":gps,
             "orders_status":order_status,"gps_status":gps_status}
+
+
+def measure_freshness(cur, client, now, *, streams=("orders", "gps"), latest=None):
+    """Observe source ingestion coverage after publication, not row publication latency."""
+    if any(stream not in ("orders", "gps") for stream in streams):
+        raise ValueError("Unknown freshness stream")
+    now = utc_ms(now)
+    for stream in streams:
+        if stream == "orders":
+            mart = _ch(client, "SELECT maxOrNull(received_at) FROM marts.fact_deliveries")[0][0]
+            table = "raw.order_events"
+        else:
+            mart = _ch(client, """SELECT maxOrNull(r.received_at) FROM (SELECT * FROM raw.gps_events FINAL) r
+                INNER JOIN (SELECT * FROM marts.fact_gps FINAL) f
+                ON r.event_id=f.event_id AND r.driver_id=f.driver_id AND r.event_time=f.event_time
+                AND r.ingest_version=f.source_ingest_version""")[0][0]
+            table = "raw.gps_events"
+        mart_latest = _ch_utc(mart)
+        received, event = latest[stream] if latest is not None else _latest(client, table)
+        for key, value in (("event_to_ingestion", seconds(received, event)),
+                           ("raw_age", seconds(now, received)),
+                           ("mart_coverage_age", seconds(now, mart_latest)),
+                           ("raw_to_mart_coverage_gap", seconds(received, mart_latest))):
+            _metric(cur, now, "analytics_freshness_"+key+"_seconds", value, {"stream":stream},
+                    "WARNING" if value is None or value<0 else "INFO")

@@ -25,7 +25,7 @@ class TestAnalyticsJobs(unittest.TestCase):
         with self.assertRaises(ValueError):
             AnalyticsIntervals.from_env({"ANALYTICS_SYNC_INTERVAL_SECONDS": "0"})
         self.assertEqual(tuple(j.name for j in self.jobs), ANALYTICS_JOBS)
-        self.assertEqual([j.interval_seconds for j in self.jobs], [2, 2, 3, 4, 4, 10, 12])
+        self.assertEqual([j.interval_seconds for j in self.jobs], [2, 2, 3, 4, 4, 10, 12, 4, 86400, 900])
 
     @patch("delivery_shared.analytics_jobs.sync_stream")
     def test_raw_independent(self, sync):
@@ -37,13 +37,15 @@ class TestAnalyticsJobs(unittest.TestCase):
         self.assertEqual(self.factory.call_count, 2)
         self.assertEqual(self.client.close.call_count, 2)
 
+    @patch("delivery_shared.analytics_jobs.check_quality")
     @patch("delivery_shared.analytics_jobs.reload_dates")
     @patch("delivery_shared.analytics_jobs.reload_dimension")
-    def test_dimensions(self, reload, dates):
+    def test_dimensions(self, reload, dates, quality):
         self.jobs[2].action(self.cur)
         self.assertEqual([c.args for c in reload.call_args_list],
                          [(self.cur, self.client, spec) for spec in DIMENSIONS])
         dates.assert_called_once_with(self.client)
+        self.assertEqual(quality.call_args.kwargs["scope"], "date")
         self.client.close.assert_called_once()
 
     @patch("delivery_shared.analytics_jobs.rebuild_mart")

@@ -582,7 +582,7 @@ logiques, 2 livreurs émetteurs récents, correction de positions historiques
 et classification après rejeu. Les 494 tests unitaires et 14 tests
 PostgreSQL sont verts. Le calcul LATE_EVENT utilise la dernière version
 canonique, pas une première réception immuable (décision validée). La planification automatique
-reste prévue en S6a.04. Voir [S6a.02](docs/sprint-6a/S6a.02-gps-data-quality-late-events.md)
+est activée en S6a.04. Voir [S6a.02](docs/sprint-6a/S6a.02-gps-data-quality-late-events.md)
 et les exemples SQL dans `reporting/analytics/gps_kpi.sql`.
 
 ### Qualité et réconciliation à maturité (S6a.03)
@@ -609,6 +609,35 @@ les écarts matures injectés et la détection d'un doublon de fact.
 498 tests unitaires, 104 subtests et 14 tests PostgreSQL réussis.
 La fraîcheur des marts mesure la couverture d'ingestion, pas une
 latence de publication par ligne. Pas de snapshot distribué.
-L'automatisation reste prévue en S6a.04.
+L'automatisation est activée en S6a.04.
 Voir [S6a.03](docs/sprint-6a/S6a.03-data-quality-reconciliation.md)
 et [les preuves](docs/sprint-6a/evidence/s6a03-validation.log).
+
+### Jobs analytiques et acceptation (S6a.04)
+
+Le scheduler analytics existant exécute les trois nouveaux jobs :
+GPS sur 24 h (300 s), recalcul des jours GPS affectés (86400 s) et
+réconciliation (900 s). Les contrôles qualité sont effectués après
+publication, et la fraîcheur des commandes/GPS est mesurée.
+Les modes GPS partagent un verrou d'écriture PostgreSQL et les deux
+jobs périodiques sont sérialisés par un mutex local. Les exécutions
+sont auditées dans technical.pipeline_metrics ; les écarts matures
+et violations qualité sont tracés en ALERT.
+
+```powershell
+.\scripts\test-s6a04-analytics-jobs.ps1
+```
+
+Le test isolé du 20 décembre 2026 a réussi, ainsi que les 504 tests
+unitaires, 104 subtests et 14 tests PostgreSQL. Le scénario qualifie
+les KPI, le verrou partagé, les jobs et le retour à MATCH après
+rattrapage, puis la reconstruction complète. Le script accélère les
+intervalles uniquement dans le projet de test.
+
+Pour reconstruire tout le GPS retenu, arrêter le scheduler du projet
+concerné, lancer `python main.py --rebuild-gps-all` via le service
+scheduled-jobs-analytics en one-shot, vérifier son code de sortie
+et redémarrer le scheduler. Les commandes complètes, l'audit et les
+limites sont décrits dans [S6a.04](docs/sprint-6a/S6a.04-analytics-jobs-acceptance.md).
+Voir aussi [les preuves](docs/sprint-6a/evidence/s6a04-validation.log)
+et [le bilan du Sprint 6a](docs/sprint-6a/SPRINT-6A-SUMMARY.md).

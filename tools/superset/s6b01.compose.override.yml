@@ -1,0 +1,7 @@
+services:
+  superset-init:
+    volumes:
+      - ./tools/superset/s6b01_acceptance.py:/probe/s6b01_acceptance.py:ro
+    environment:
+      S6B01_ISOLATED: "1"
+      CLICKHOUSE_SYNC_PASSWORD: ${CLICKHOUSE_SYNC_PASSWORD:-}

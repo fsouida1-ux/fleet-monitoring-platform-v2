@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. S6a.01 (modèle analytique et KPI) et S6a.02 (qualité GPS et événements tardifs) sont qualifiées localement ; la réconciliation, l'ordonnancement et les dashboards restent à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Les datasets Superset de S6b.01 sont qualifiés ; les dashboards et leur export/import restent à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -366,7 +366,7 @@ Les tests isolés depuis PowerShell :
 Le dernier test demande une connexion UI, une requête SQL Lab et un graphique.
 Les jeux de données sont fictifs et les volumes de test jetables. Le graphique
 de qualification affiche 1 commande CANCELLED et 2 DELIVERED.
-Le profil BI reste désactivé hors qualification jusqu'au Sprint 6b.
+Le profil BI est optionnel ; les datasets sont qualifiés au Sprint 6b.
 Voir [S4.04](docs/sprint-4/S4.04-superset-qualification.md) pour les versions,
 procédures, preuves et limites.
 
@@ -641,3 +641,32 @@ et redémarrer le scheduler. Les commandes complètes, l'audit et les
 limites sont décrits dans [S6a.04](docs/sprint-6a/S6a.04-analytics-jobs-acceptance.md).
 Voir aussi [les preuves](docs/sprint-6a/evidence/s6a04-validation.log)
 et [le bilan du Sprint 6a](docs/sprint-6a/SPRINT-6A-SUMMARY.md).
+
+### Configuration et datasets Superset (S6b.01)
+
+La version Superset 6.1.0 et le driver clickhouse-connect 1.14.0
+qualifiés au Sprint 4 sont confirmés. `dataset_contract.py` définit
+cinq datasets physiques et 14 métriques sur les vues `marts` existantes.
+`provision_datasets.py` crée ou vérifie la connexion Fleet ClickHouse
+en lecture seule et crée les datasets sans dupliquer les identités.
+
+Sur le projet local avec les secrets BI renseignés dans le .env,
+démarrer Superset puis, après vérification de sa santé :
+
+```powershell
+docker compose --profile core --profile analytics --profile bi up -d --build superset
+docker compose --profile core --profile analytics --profile bi run --rm --no-deps -T --entrypoint python superset-init /opt/fleet-bi/provision_datasets.py
+```
+
+Pour qualifier sur des volumes jetables :
+
+```powershell
+.\scripts\test-s6b01-superset-datasets.ps1
+```
+
+Le test du 20 décembre 2026 a validé les permissions, le reprovisionnement
+et les résultats SQL Lab (3 commandes, 50 % à l'heure, 140,40 MAD bruts,
+130,35 MAD nets, 2 livreurs récents). 508 tests unitaires et 14 tests
+PostgreSQL réussis. Voir [S6b.01](docs/sprint-6b/S6b.01-superset-configuration-datasets.md)
+et [les preuves](docs/sprint-6b/evidence/s6b01-validation.log).
+Les graphiques et l'export/import restent à S6b.02–03.

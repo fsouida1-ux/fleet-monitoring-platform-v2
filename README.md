@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 et 3 sont clôturés. Le stockage ClickHouse (S4.01) et le consumer analytique (S4.02) sont validés sur les scénarios documentés ; la synchronisation, les marts, Superset et le CDC restent à implémenter. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. S6a.01 (modèle analytique et KPI) est qualifiée localement ; la suite du Sprint 6a et les dashboards du Sprint 6b restent à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -539,3 +539,25 @@ elle vérifie un SIGKILL réel avec récupération du backlog WAL.
 Voir [S5.05](docs/sprint-5/S5.05-cdc-crash-tests-acceptance.md),
 [les preuves](docs/sprint-5/evidence/s505-validation.log) et
 [le bilan du Sprint 5](docs/sprint-5/SPRINT-5-SUMMARY.md).
+
+### Modèle analytique et KPI métier (S6a.01)
+
+La migration additive `005_business_kpi.sql` expose les faits livraisons
+et alertes via `marts.v_delivery_analytics` et `marts.v_alert_analytics`.
+Les dimensions sont dédupliquées et les références inconnues résolues à
+la clé 0 sans modifier les IDs métier. Les vues `marts.v_delivery_kpi`
+et `marts.v_alert_kpi` calculent les KPI versionnés ; les montants
+simulés sont en MAD, les taux sont des fractions et les valeurs historiques
+inconnues restent NULL. Les exemples de requêtes sont dans
+`reporting/analytics/business_kpi.sql`.
+
+```powershell
+.\scripts\test-s6a01-business-kpi.ps1
+```
+
+Le test isolé du 20 décembre 2026 a validé les résultats SQL (6 commandes,
+3 livraisons, 50 % à l'heure sur 2 éligibles, 280 MAD bruts et 230 MAD nets),
+le grain, les dimensions, le rejeu, les dates UTC et les permissions BI.
+Les 488 tests unitaires et les 14 tests PostgreSQL sont verts. Voir la
+[documentation S6a.01](docs/sprint-6a/S6a.01-star-schema-business-kpi.md).
+Le GPS et la réconciliation à maturité restent aux tâches S6a.02 et S6a.03.

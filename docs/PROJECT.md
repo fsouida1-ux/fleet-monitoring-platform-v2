@@ -72,12 +72,15 @@ Ports locaux : PostgreSQL 25472, Kafka 29072, Connect 28072, Superset 28092.
 .\scripts\start-s702-demo.ps1 -Action Stop
 .\scripts\start-s702-demo.ps1 -Action Start
 .\scripts\start-s702-demo.ps1 -Action RefreshGPS
+.\scripts\start-s702-demo.ps1 -Action Style
 ```
 
 New est exécuté une seule fois. Si la génération complète a réussi mais
 la qualification échoue, utiliser `-Action Resume -Orders 2000` ;
 ne pas réensemencer un état partiel. Start conserve les commandes et
 émet des GPS récents ; RefreshGPS actualise uniquement les positions.
+Style applique la présentation versionnée sur une démo déjà qualifiée et
+en cours d'exécution, sans réensemencer les données.
 Les secrets et le rapport local sont sous .fleet-demo/ (hors Git).
 Ne pas supprimer les volumes si l'on veut garder la démo.
 
@@ -151,12 +154,19 @@ démo porte les deux dashboards à 11 visuels : commandes et retards par
 jour de création, performances par livreur. L'export standard est
 [`fleet-dashboards.zip`](../reporting/superset/fleet-dashboards.zip) sans
 secrets ; les 3 visuels complémentaires sont reproductibles via
-`provision_demo.py`. L'import standard avec de nouveaux identifiants a
+`provision_demo.py`. La présentation de la démo (titres, axes, couleurs,
+disposition) est définie dans `demo_presentation.py` ; le contrat et
+l'export standard de huit visuels restent inchangés. L'import standard avec de nouveaux identifiants a
 été qualifié ; il ne restaure ni les données ni les secrets.
 Voir la [procédure export/import](https://github.com/fsouida1-ux/fleet-monitoring-platform-v2/blob/4732a4a/docs/sprint-6b/S6b.03-export-import-acceptance.md).
 
+Aperçus des deux dashboards de démonstration (partie supérieure) :
+
 ![Livraisons](assets/delivery-dashboard.webp)
 ![Flotte et qualité](assets/fleet-dashboard.webp)
+
+Le compteur GPS peut revenir à zéro en l'absence de positions valides
+récemment émises ; RefreshGPS permet d'actualiser la démo.
 
 | Campagne S7.02 (13–19 décembre 2026 UTC) | Résultat |
 |---|---:|
@@ -242,7 +252,8 @@ La réception n'est pas la latence jusqu'au commit durable. La charge
 S7.01 est une rafale sur une machine locale, pas une capacité maximale.
 Le flag tardif analytique peut changer au rejeu canonique sans doublon
 logique. GPS raw/facts : rétention 90 jours ; les KPI récents expirent.
-Les visuels journaliers groupent par date de création UTC ; petit
-chevauchement d'un libellé d'axe sur la capture, non bloquant.
+Les visuels journaliers groupent par date de création UTC. Les commandes
+livrées sont un sous-ensemble des commandes ; ne pas interpréter leur
+somme dans l'infobulle comme un KPI métier.
 Airflow, Grafana et déploiement distribué sont des pistes, pas des
 fonctionnalités livrées.

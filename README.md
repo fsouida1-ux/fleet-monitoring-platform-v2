@@ -61,7 +61,9 @@ plusieurs minutes ; répondre OUI après contrôle des deux dashboards.
 ```
 
 Stop conserve les données. Start redémarre la démo et actualise le GPS.
-Ne pas relancer New sur une démo existante.
+Ne pas relancer New sur une démo existante. Pour actualiser le design
+versionné d'une démo qualifiée en cours d'exécution, utiliser
+`.\scripts\start-s702-demo.ps1 -Action Style`.
 
 ## Résultats vérifiés
 
@@ -72,6 +74,8 @@ Ne pas relancer New sur une démo existante.
 | Réconciliation | 9 747 identités commandes, 2 076 GPS, lag final nul |
 | BI | 2 005 commandes (fixture incluse), 1 816 livrées, 78,7 % à temps |
 | Performance locale S7.01 | 2 000 événements en 111,5 s (17,94 événements/s) |
+
+Aperçu des dashboards de démonstration (partie supérieure) :
 
 ![Delivery Performance — données simulées](docs/assets/delivery-dashboard.webp)
 

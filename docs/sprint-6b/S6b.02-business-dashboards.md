@@ -114,8 +114,8 @@ répétés : les valeurs des barres restent exactes.
 | Alertes | DRIVER_INACTIVE et ANOMALOUS_SPEED : 1 épisode chacune |
 
 Tests unitaires exécutés dans l'environnement assistant après correction :
-512 réussis et 104 sous-tests. La régression PostgreSQL doit être rejouée
-sur Windows avant commit ; son résultat n'est pas encore fourni.
+512 réussis et 104 sous-tests. Sur Windows : 512 tests unitaires, 104 sous-tests et 14 tests PostgreSQL
+réussis ; régression des migrations réussie.
 Voir [preuves](evidence/s6b02-validation.log).
 
 ## Entretien PFE

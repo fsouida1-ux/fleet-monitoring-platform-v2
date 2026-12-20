@@ -1,6 +1,10 @@
 """Read-only logical quality checks; persist counts, never customer payloads."""
+import logging
+
 from .pipeline_metrics import emit_metric
 from .publish_marts import DELIVERIES, ALERTS
+
+LOG = logging.getLogger(__name__)
 
 CHECKS = {
     "orders_raw_duplicate_ids": "SELECT count()-uniqExact(event_id) FROM raw.order_events FINAL",
@@ -64,15 +68,28 @@ COVERAGE = {
 }
 
 
-def check_quality(cur, client, now):
+def _in_scope(name, scope):
+    if scope not in (None, "delivery", "alert", "gps", "date"):
+        raise ValueError("Unknown quality scope")
+    return (scope is None or name.startswith(scope + "_")
+            or (scope == "delivery" and (name.startswith("orders_raw_") or name == "legacy_deliveries")))
+
+
+def check_quality(cur, client, now, *, scope=None):
     """Counts over published facts/views; legitimate unknowns/flags are coverage."""
     errors = {}
     for name, sql in CHECKS.items():
+        if not _in_scope(name, scope):
+            continue
         count = int(client.query(sql).result_rows[0][0])
         errors[name] = count
         emit_metric(cur, "analytics_dq_violations", count, {"check": name},
                     "ALERT" if count else "INFO", now)
+        if count:
+            LOG.error("analytics quality check=%s violations=%s", name, count)
     for name, sql in COVERAGE.items():
+        if not _in_scope(name, scope):
+            continue
         count = int(client.query(sql).result_rows[0][0])
         emit_metric(cur, "analytics_dq_coverage", count, {"check": name}, measured_at=now)
     return errors

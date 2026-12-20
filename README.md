@@ -560,7 +560,7 @@ Le test isolé du 20 décembre 2026 a validé les résultats SQL (6 commandes,
 le grain, les dimensions, le rejeu, les dates UTC et les permissions BI.
 Les 488 tests unitaires et les 14 tests PostgreSQL sont verts. Voir la
 [documentation S6a.01](docs/sprint-6a/S6a.01-star-schema-business-kpi.md).
-Le GPS et la réconciliation à maturité restent aux tâches S6a.02 et S6a.03.
+Le GPS et la réconciliation à maturité sont traités dans les sections suivantes.
 
 ### Qualité analytique GPS et événements tardifs (S6a.02)
 
@@ -584,3 +584,31 @@ PostgreSQL sont verts. Le calcul LATE_EVENT utilise la dernière version
 canonique, pas une première réception immuable (décision validée). La planification automatique
 reste prévue en S6a.04. Voir [S6a.02](docs/sprint-6a/S6a.02-gps-data-quality-late-events.md)
 et les exemples SQL dans `reporting/analytics/gps_kpi.sql`.
+
+### Qualité et réconciliation à maturité (S6a.03)
+
+Les modules `analytics_quality.py` et `reconciliation.py` vérifient
+l'unicité logique, la complétude, la validité, les références et la fraîcheur.
+La réconciliation utilise une coupure UTC commune T = now - watermark,
+avec un minimum de 900 s et adaptation à l'âge du raw, à l'intervalle
+des marts et à la durée des jobs. Les commandes V2 sont reconstruites
+depuis leur historique à T ; les montants MAD sont comparés exactement.
+Les historiques V1 sont comptés séparément (non republiés intégralement).
+Le GPS compare les identités des positions acceptées et GPS_JUMP en
+quarantaine PG au raw ClickHouse FINAL sur 7 jours. Les événements
+postérieurs à T sont immatures, pas des pertes présumées.
+Les écarts matures sont enregistrés en ALERT dans technical.pipeline_metrics ;
+les données source ne sont jamais modifiées par le contrôle.
+
+```powershell
+.\scripts\test-s6a03-data-quality.ps1
+```
+
+Le test isolé du 20 décembre 2026 a validé la coupure fixe, les rejeux,
+les écarts matures injectés et la détection d'un doublon de fact.
+498 tests unitaires, 104 subtests et 14 tests PostgreSQL réussis.
+La fraîcheur des marts mesure la couverture d'ingestion, pas une
+latence de publication par ligne. Pas de snapshot distribué.
+L'automatisation reste prévue en S6a.04.
+Voir [S6a.03](docs/sprint-6a/S6a.03-data-quality-reconciliation.md)
+et [les preuves](docs/sprint-6a/evidence/s6a03-validation.log).

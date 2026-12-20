@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. S6a.01 (modèle analytique et KPI) est qualifiée localement ; la suite du Sprint 6a et les dashboards du Sprint 6b restent à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. S6a.01 (modèle analytique et KPI) et S6a.02 (qualité GPS et événements tardifs) sont qualifiées localement ; la réconciliation, l'ordonnancement et les dashboards restent à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -561,3 +561,26 @@ le grain, les dimensions, le rejeu, les dates UTC et les permissions BI.
 Les 488 tests unitaires et les 14 tests PostgreSQL sont verts. Voir la
 [documentation S6a.01](docs/sprint-6a/S6a.01-star-schema-business-kpi.md).
 Le GPS et la réconciliation à maturité restent aux tâches S6a.02 et S6a.03.
+
+### Qualité analytique GPS et événements tardifs (S6a.02)
+
+La migration 006 complète `marts.fact_gps` et crée les vues
+`marts.v_gps_analytics`, `marts.v_gps_kpi` et `marts.v_gps_quality_kpi`.
+Les quatre flags sont calculés à partir des positions raw dédupliquées :
+LATE_EVENT, GPS_JUMP, ANOMALOUS_SPEED et UNKNOWN_DRIVER.
+Le module gps_marts fournit les reconstructions 24 h, quotidienne des
+jours affectés et complète ; les écritures versionnées sont lues avec FINAL.
+Le KPI compte les livreurs avec une position valide dans les cinq dernières
+minutes. Le consumer opérationnel et le pipeline CDC sont inchangés.
+
+```powershell
+.\scripts\test-s6a02-gps-quality.ps1
+```
+
+Le test d'acceptation isolé du 20 décembre 2026 a réussi : 11 positions GPS
+logiques, 2 livreurs émetteurs récents, correction de positions historiques
+et classification après rejeu. Les 494 tests unitaires et 14 tests
+PostgreSQL sont verts. Le calcul LATE_EVENT utilise la dernière version
+canonique, pas une première réception immuable (décision validée). La planification automatique
+reste prévue en S6a.04. Voir [S6a.02](docs/sprint-6a/S6a.02-gps-data-quality-late-events.md)
+et les exemples SQL dans `reporting/analytics/gps_kpi.sql`.

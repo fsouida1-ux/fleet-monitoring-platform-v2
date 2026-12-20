@@ -1,0 +1,30 @@
+S6b.01 — observed validation, 2026-12-20
+Real Superset acceptance (user-supplied output):
+PASS: Superset 6.1.0 / clickhouse-connect 1.14.0 / SQLAlchemy 1.4.54
+PASS: raw read denied
+PASS: staging read denied
+PASS: mart write denied
+PASS: Fleet ClickHouse, fleet_bi, marts, synchronous read only
+PASS: dataset v_delivery_kpi, metrics 7
+PASS: dataset v_delivery_analytics, metrics 4
+PASS: dataset v_gps_kpi, metrics 1
+PASS: dataset v_gps_quality_kpi, metrics 1
+PASS: dataset v_alert_kpi, metrics 1
+PASS: Fleet ClickHouse, fleet_bi, marts, synchronous read only
+PASS: dataset v_delivery_kpi, metrics 7
+PASS: dataset v_delivery_analytics, metrics 4
+PASS: dataset v_gps_kpi, metrics 1
+PASS: dataset v_gps_quality_kpi, metrics 1
+PASS: dataset v_alert_kpi, metrics 1
+PASS: idempotent connection/datasets, stable IDs, empty KPI NULL preserved
+PASS: SQL Lab delivery KPI: 3 orders, 2 delivered, 50% on time, 60 min, MAD 140.40 gross / 130.35 net
+PASS: SQL Lab GPS and alerts: 2 recent drivers, three flags, two episodes
+S6b.01 SUPERSET CONFIGURATION & DATASETS ACCEPTANCE PASSED
+S6b.01 SUPERSET DATASETS PASSED
+[+] down 9/9
+
+=== REGRESSIONS ===
+Executor: 508 passed, 104 subtests passed in 1.38s
+User Windows: 14 passed, 218 warnings in 2.09s
+PostgreSQL regression checks passed.
+Windows unit output not included in supplied log; rerun before commit.

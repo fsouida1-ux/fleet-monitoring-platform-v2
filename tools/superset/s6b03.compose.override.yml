@@ -1,0 +1,10 @@
+services:
+  superset-init:
+    volumes:
+      - ./tools/superset:/probe:ro
+      - type: bind
+        source: ${S6B03_BUNDLE_DIR:?Set S6B03_BUNDLE_DIR}
+        target: /bundle
+    environment:
+      S6B03_ISOLATED: "1"
+      CLICKHOUSE_SYNC_PASSWORD: ${CLICKHOUSE_SYNC_PASSWORD:-}

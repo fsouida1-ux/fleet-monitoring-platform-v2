@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Les datasets et les deux dashboards Superset de S6b.01–02 sont qualifiés ; leur export/import reste à réaliser. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Le Sprint 6b est qualifié techniquement : datasets, deux dashboards et export/import Superset. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -669,7 +669,7 @@ et les résultats SQL Lab (3 commandes, 50 % à l'heure, 140,40 MAD bruts,
 130,35 MAD nets, 2 livreurs récents). 508 tests unitaires et 14 tests
 PostgreSQL réussis. Voir [S6b.01](docs/sprint-6b/S6b.01-superset-configuration-datasets.md)
 et [les preuves](docs/sprint-6b/evidence/s6b01-validation.log).
-Les graphiques sont qualifiés en S6b.02 ; l'export/import reste à S6b.03.
+Les graphiques sont qualifiés en S6b.02 ; l'export/import en S6b.03.
 
 ### Dashboards métier Superset (S6b.02)
 
@@ -700,4 +700,25 @@ GPS et deux épisodes d'alerte. 512 tests unitaires et 104 sous-tests
 réussis dans l'environnement assistant.
 Voir [S6b.02](docs/sprint-6b/S6b.02-business-dashboards.md) et
 [les preuves](docs/sprint-6b/evidence/s6b02-validation.log).
-L'export/import et la restauration restent à S6b.03.
+L'export/import et la restauration sont qualifiés en S6b.03.
+
+### Export, import et restauration Superset (S6b.03)
+
+Le ZIP natif `reporting/superset/fleet-dashboards.zip` contient
+les deux dashboards, huit graphiques, cinq datasets et la connexion
+BI masquée. Les actifs sont exportés, contrôlés et importés dans une
+seconde instance vierge avec de nouveaux secrets. Les permissions,
+relations et valeurs des huit graphiques restaurés sont vérifiées.
+Un import sur un namespace déjà occupé est refusé sans écrasement.
+
+```powershell
+.\scripts\test-s6b03-export-import.ps1
+```
+
+Le test du 20 décembre 2026 a réussi. Il refuse d'écraser le ZIP
+versionné : déplacer le fichier existant hors dépôt avant un nouveau
+test. Le ZIP sauvegarde les configurations BI, pas les données ou
+l'ensemble de la base de métadonnées Superset.
+Voir le [runbook S6b.03](docs/sprint-6b/S6b.03-export-import-acceptance.md),
+[les preuves](docs/sprint-6b/evidence/s6b03-validation.log)
+et [le bilan du Sprint 6b](docs/sprint-6b/SPRINT-6B-SUMMARY.md).

@@ -21,4 +21,5 @@ manual confirmation; full intermediate console output was not supplied.
 
 === REGRESSIONS ===
 Executor after layout correction: 512 passed, 104 subtests passed in 1.22s
-Windows unit / PostgreSQL regression: pending evidence, rerun before commit.
+Windows unit: 512 passed, 218 warnings, 104 subtests passed in 2.71s.
+Windows PostgreSQL: 14 passed, 218 warnings in 2.11s; regression checks passed.

@@ -1,6 +1,6 @@
 # Persistent, dedicated local demo. Never removes volumes and never uses the default project.
 param(
-    [ValidateSet('New','Resume','Start','Stop','Status','RefreshGPS')][string]$Action='New',
+    [ValidateSet('New','Resume','Start','Stop','Status','RefreshGPS','Style')][string]$Action='New',
     [ValidateRange(500,3000)][int]$Orders=2000
 )
 $ErrorActionPreference='Stop'
@@ -97,6 +97,16 @@ try {
             D @active up -d --wait --wait-timeout 300 postgres kafka kafka-connect clickhouse processing-consumer analytics-consumer scheduled-jobs-core scheduled-jobs-analytics superset
             Run-Probe refresh
             Open-Dashboard
+            return
+        }
+        'Style' {
+            if (-not (Test-Path $marker)) { throw 'Demo not qualified. Use Resume first.' }
+            Write-Host '=== UPDATE VERSIONED DASHBOARD DESIGN ==='
+            D @active build superset-init
+            D @active run --rm --no-deps -T --entrypoint python superset-init /opt/fleet-bi/provision_demo.py
+            Write-Host 'S7.02 DASHBOARD DESIGN UPDATED' -ForegroundColor Green
+            Write-Host "$rootUrl/superset/dashboard/fleet-delivery-performance/"
+            Write-Host "$rootUrl/superset/dashboard/fleet-data-quality/"
             return
         }
         'RefreshGPS' {

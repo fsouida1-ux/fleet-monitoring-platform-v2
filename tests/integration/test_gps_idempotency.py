@@ -44,7 +44,7 @@ def db_conn():
 
 def test_duplicate_gps_event_creates_no_duplicate_row(db_conn):
     """
-    Rejoue exactement le scénario de tests/manual/test_duplicate.py,
+    Rejoue le scénario historique de duplication GPS du MVP V1,
     mais avec des assertions automatiques plutôt qu'une vérification
     manuelle des logs.
     """

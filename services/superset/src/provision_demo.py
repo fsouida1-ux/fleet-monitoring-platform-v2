@@ -1,9 +1,8 @@
 """Provision and check the demo dashboards without loading fixture marts."""
 import json
 import os
-from demo_dashboard_contract import DEMO_CHARTS, DEMO_DASHBOARDS
+from demo_presentation import STYLED_DASHBOARDS, install_presentation
 from dashboard_contract import layout
-from provision_dashboards import provision_dashboards
 from provision_datasets import Api, provision, require
 
 
@@ -19,12 +18,11 @@ def main():
     try:
         _, ids = provision(api, os.environ["CLICKHOUSE_BI_PASSWORD"])
         def install():
-            return provision_dashboards(api, ids, chart_specs=DEMO_CHARTS,
-                                        dashboard_specs=DEMO_DASHBOARDS)
+            return install_presentation(api, ids)
         dashboards, charts = install()
         require((dashboards, charts) == install(), "Asset IDs changed")
         require(len(charts) == 11 and len(dashboards) == 2, "Incorrect demo asset count")
-        for dash in DEMO_DASHBOARDS:
+        for dash in STYLED_DASHBOARDS:
             did = dashboards[dash.slug]
             detail = api.call("GET", f"/dashboard/{did}")["result"]
             require(detail["published"] and json.loads(detail["position_json"]) == layout(dash, charts),

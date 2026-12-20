@@ -13,3 +13,5 @@ venv/
 
 # Docker
 docker-compose.override.yml
+# Private persistent demo credentials, marker and report
+.fleet-demo/

@@ -1,0 +1,26 @@
+S7.02 — Windows demonstration acceptance, 2026-12-20
+Evidence from user console, report printed by s702_demo.py, and screenshots.
+Initial generation: 2000 orders, 9734 new Outbox events, 2016 GPS ACKs.
+Initial qualification failed with IndexError at GPS lookup; parameterized LIKE fix and Resume.
+[PASS] recovered 2000 orders, 9734 Outbox events, 2016 planned GPS identities
+[PASS] WAL confirmed; CDC-only preserved
+[PASS] PostgreSQL/ClickHouse identities match; 2064 GPS accepted, 12 GPS_JUMP
+[PASS] analytics_gps_full status=SUCCESS, 2076 rows, 8 days including recent burst
+Order source identities=9747, physical Kafka records=9748 (one warm-up overlap)
+GPS source identities=2076; final Kafka offset sum=2076
+Final lag=0 for both groups; no unexpected DLQ or quarantine
+Marts: 2005 orders, 1816 delivered, 1815 eligible, 1429 on time, 386 late
+Gross MAD 522938.29; net MAD 474218.92; 185 cancelled
+GPS flags: ANOMALOUS_SPEED=12, LATE_EVENT=12, GPS_JUMP=24
+S7.02 DEMO PIPELINE PASSED
+[PASS] 5 datasets, read-only fleet_bi
+[PASS] 11 chart queries, stable IDs, 2 published dashboards
+S7.02 DEMO DASHBOARD API PASSED
+[PASS] 24 new GPS updates (previous raw=2076)
+[PASS] Manual visual confirmation: OUI
+S7.02 FINAL SIMULATION & DASHBOARDS PASSED
+Persistent demo Stop/Start validated.
+Windows: 529 unit tests, 104 subtests, 14 PostgreSQL tests and migrations passed.
+
+[PASS] 2005 orders persisted in PostgreSQL and ClickHouse.
+[PASS] 24 GPS updates after restart.

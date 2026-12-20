@@ -26,3 +26,6 @@ docker-compose.override.yml
 # Documentation and tests
 docs/
 tests/
+
+# Private persistent demo credentials, marker and report
+.fleet-demo/

@@ -47,10 +47,10 @@ def ensure_chart(api, chart, dsid, dashboard_id):
     return cid, uid, chart.title
 
 
-def provision_dashboards(api, dataset_ids):
+def provision_dashboards(api, dataset_ids, *, chart_specs=CHARTS, dashboard_specs=DASHBOARDS):
     charts, dashboards = {}, {}
-    by_key = {chart.key: chart for chart in CHARTS}
-    for dash in DASHBOARDS:
+    by_key = {chart.key: chart for chart in chart_specs}
+    for dash in dashboard_specs:
         existing = unique(api.items("/dashboard/"), "slug", dash.slug)
         uid = asset_uuid("dashboard/" + dash.slug)
         if existing:

@@ -75,8 +75,9 @@ def caught_up(sample, orders, gps):
                for row in sample.values())
 
 
-def setup(conn, admin):
-    require(query(conn, "SELECT current_database()") == [("fleet_s701",)], "Wrong database")
+def setup(conn, admin, *, expected_db="fleet_s701", runner=compose):
+    """Qualified fresh-stack cutover, also used by the opt-in demonstration."""
+    require(query(conn, "SELECT current_database()") == [(expected_db,)], "Wrong database")
     baseline = source(conn, cdc=False)
     require(len(baseline) == 12, "Unexpected historical fixture")
     wait_published(conn)
@@ -100,11 +101,11 @@ def setup(conn, admin):
     require_publishers(counts, baseline, legacy=True, cdc=False)
     require_publishers(counts, sentinel, legacy=True, cdc=True)
     watermark(conn)
-    compose("stop", "db-producer")
-    compose("up", "-d", "--no-deps", "db-producer", active=True)
-    require("db-producer" not in compose("ps", "--status", "running", "--services", capture=True).splitlines(),
+    runner("stop", "db-producer")
+    runner("up", "-d", "--no-deps", "db-producer", active=True)
+    require("db-producer" not in runner("ps", "--status", "running", "--services", capture=True).splitlines(),
             "Legacy publisher still running")
-    compose("up", "-d", "--build", "scheduled-jobs-core", "scheduled-jobs-analytics", active=True)
+    runner("up", "-d", "--build", "scheduled-jobs-core", "scheduled-jobs-analytics", active=True)
     wait_for("warm-up drained", lambda: caught_up(observed(admin), 14, 0), timeout=180)
     require(len(source(conn, cdc=False)) == 13, "Unexpected warm-up identities")
     warm = len(snapshot(PROD))

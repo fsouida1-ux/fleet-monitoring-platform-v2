@@ -12,7 +12,7 @@ temps réel / traitement par lot).
 
 ## État du projet
 
-Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Le Sprint 6b est clôturé : datasets, deux dashboards et export/import Superset. La campagne de performance S7.01 est qualifiée. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
+Le MVP V1 est conservé par le tag `v1.0-mvp`. La V2 est en cours de développement selon le cahier des charges V2.4. Les cinq tâches de stabilisation du Sprint 1 sont validées techniquement sur les scénarios documentés ; le Sprint 1 est clôturé. Les Sprints 2 à 5 sont clôturés. ClickHouse, le consumer analytique, les marts de base, la qualification Superset et le CDC sont validés sur les scénarios documentés. Le CDC n'a pas été basculé sur les volumes historiques ; le repli reste disponible. Le Sprint 6a (modèle analytique, qualité GPS, réconciliation et ordonnanceur) est clôturé. Le Sprint 6b est clôturé : datasets, deux dashboards et export/import Superset. La campagne de performance S7.01 et la simulation finale S7.02 sont qualifiées. Voir le [bilan Sprint 1](docs/sprint-1/SPRINT-1-SUMMARY.md).
 
 ## Ce que ce projet démontre
 
@@ -745,3 +745,39 @@ Le rapport JSON est conservé dans
 [reporting/performance/s701-report.json](reporting/performance/s701-report.json).
 Voir [le rapport S7.01](docs/sprint-7/S7.01-performance-observability.md)
 et [les preuves](docs/sprint-7/evidence/s701-validation.log).
+
+
+### Démonstration finale persistante (S7.02)
+
+Le projet Docker dédié `fleet-s702-demo` utilise des ports et volumes
+distincts du projet principal. Les secrets et les marqueurs locaux
+sont ignorés par Git et Docker. La première exécution crée 2 000
+commandes et 12 livreurs fictifs sur sept jours UTC ; les événements
+transitent réellement par PostgreSQL, Debezium, Kafka, les consumers
+et les jobs analytiques. Deux dashboards et onze graphiques sont
+provisionnés dans ce projet uniquement ; le bundle initial S6b.03
+(8 graphiques) est préservé.
+
+```powershell
+# Une seule fois, venv active, Docker Desktop demarre :
+.\scripts\start-s702-demo.ps1 -Action New -Orders 2000
+# Arret et redemarrage du projet de demonstration uniquement :
+.\scripts\start-s702-demo.ps1 -Action Stop
+.\scripts\start-s702-demo.ps1 -Action Start
+# Rafraichir les positions recentes sans recreer les commandes :
+.\scripts\start-s702-demo.ps1 -Action RefreshGPS
+```
+
+Superset : http://127.0.0.1:28092. Le compte dédié est fleet_demo_admin,
+mot de passe local communiqué par le script via le presse-papiers.
+
+La campagne du 20 décembre 2026 a vérifié 9 747 identités commandes,
+2 076 identités GPS, un lag final nul pour les deux groupes, le
+rebuild GPS complet, les onze requêtes BI et le contrôle visuel.
+Les KPI globaux observés : 2 005 commandes (warm-up inclus),
+1 816 livrées, 78,7 % à temps, ~28 min, 522 938,29 MAD bruts.
+Le mode Resume permet de reprendre après une génération complète
+sans recréer de commandes. Ne pas supprimer les volumes de la démo
+si l'on veut préserver les données.
+Voir [le runbook S7.02](docs/sprint-7/S7.02-demo-runbook.md) et
+[le rapport](reporting/demo/s702-report.json).

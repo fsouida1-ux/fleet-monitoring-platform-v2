@@ -1,17 +1,27 @@
-# Secrets locaux (jamais commités — seul .env.example l'est)
+# Private local configuration and demo state
 .env
+.env.*
+!.env.example
+.fleet-demo/
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
 *.egg-info/
 
-# Tests
+# Test / coverage / lint caches
 .pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# Docker
+# Local project and OS settings
 docker-compose.override.yml
-# Private persistent demo credentials, marker and report
-.fleet-demo/
+scripts/project-management/
+.DS_Store
+Thumbs.db

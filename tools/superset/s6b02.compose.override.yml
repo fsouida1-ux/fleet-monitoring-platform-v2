@@ -1,0 +1,7 @@
+services:
+  superset-init:
+    volumes:
+      - ./tools/superset:/probe:ro
+    environment:
+      S6B02_ISOLATED: "1"
+      CLICKHOUSE_SYNC_PASSWORD: ${CLICKHOUSE_SYNC_PASSWORD:-}

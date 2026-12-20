@@ -1,0 +1,57 @@
+{
+  "start_utc": "2026-12-13T00:00:00+00:00",
+  "end_utc": "2026-12-20T00:00:00+00:00",
+  "synthetic_orders": 2000,
+  "synthetic_drivers": 12,
+  "daily_planned_orders": [
+    340,
+    200,
+    220,
+    240,
+    260,
+    320,
+    420
+  ],
+  "source_order_event_ids": 9747,
+  "source_gps_ids": 2076,
+  "gps_accepted": 2064,
+  "gps_jump_quarantined": 12,
+  "gps_flags": {
+    "ANOMALOUS_SPEED": 12,
+    "LATE_EVENT": 12,
+    "GPS_JUMP": 24
+  },
+  "delivery_kpi": {
+    "orders": 2005,
+    "delivered": 1816,
+    "eligible_deliveries": 1815,
+    "on_time_deliveries": 1429,
+    "late_deliveries": 386,
+    "on_time_rate": 0.78732782369146,
+    "avg_delivery_minutes": 27.981267217630855,
+    "cancelled": 185,
+    "cancellation_rate": 0.09226932668329177,
+    "gross_amount_mad": 522938.29,
+    "net_amount_mad": 474218.92,
+    "known_gross_amount_orders": 2001,
+    "known_net_amount_orders": 1816,
+    "known_delivery_duration_orders": 1815,
+    "unknown_status_orders": 0
+  },
+  "final_lag": {
+    "delivery-processing-group": {
+      "lag": 0,
+      "ends": {
+        "orders-events": 9748,
+        "gps-events": 2076
+      }
+    },
+    "delivery-analytics-group": {
+      "lag": 0,
+      "ends": {
+        "orders-events": 9748,
+        "gps-events": 2076
+      }
+    }
+  }
+}

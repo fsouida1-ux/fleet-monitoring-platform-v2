@@ -1,0 +1,3839 @@
+{
+  "recorded_at_utc": "2026-12-20T21:58:20.125277+00:00",
+  "workload": {
+    "orders_created": 1000,
+    "gps_positions": 1000,
+    "total_logical": 2000
+  },
+  "duration_seconds": 111.5,
+  "logical_events_per_second": 17.937,
+  "identity": {
+    "orders_total_with_warmup": 1013,
+    "orders_kafka_physical": 1014,
+    "gps_logical": 1000,
+    "gps_kafka_physical": 1000,
+    "missing": 0,
+    "dlq": 0,
+    "latency": {
+      "orders_pg": {
+        "count": 1000,
+        "p50_ms": 37459.299,
+        "p95_ms": 70267.823,
+        "p99_ms": 73756.024,
+        "max_ms": 74874.713
+      },
+      "gps_pg": {
+        "count": 1000,
+        "p50_ms": 82285.997,
+        "p95_ms": 106698.945,
+        "p99_ms": 108861.043,
+        "max_ms": 109403.68
+      },
+      "orders_ch": {
+        "count": 1000,
+        "p50_ms": 1769.0,
+        "p95_ms": 2231.0,
+        "p99_ms": 2237.0,
+        "max_ms": 2238.0
+      },
+      "gps_ch": {
+        "count": 1000,
+        "p50_ms": 872.0,
+        "p95_ms": 1228.0,
+        "p99_ms": 1232.0,
+        "max_ms": 1233.0
+      }
+    }
+  },
+  "lag_peak_sampled": {
+    "delivery-processing-group": 1959,
+    "delivery-analytics-group": 100
+  },
+  "lag_samples": [
+    {
+      "seconds": 0.032,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 14,
+            "gps-events": 0
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 14,
+            "gps-events": 0
+          }
+        }
+      }
+    },
+    {
+      "seconds": 2.563,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1959,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 100,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 4.61,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1921,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 6.657,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1884,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 8.704,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1846,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 10.766,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1809,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 12.813,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1772,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 14.875,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1735,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 16.922,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1697,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 19.0,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1660,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 21.047,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1622,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 23.11,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1584,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 25.157,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1547,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 27.219,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1510,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 30.313,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1455,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 33.375,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1399,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 35.438,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1361,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 37.469,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1324,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 40.563,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1268,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 42.625,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1230,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 44.672,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1192,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 46.719,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1155,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 48.766,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1117,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 50.829,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1080,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 52.875,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1042,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 54.938,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 1005,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 58.0,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 949,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 60.063,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 911,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 62.11,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 874,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 64.157,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 836,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 66.204,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 799,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 68.297,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 761,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 70.344,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 723,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 72.391,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 686,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 74.454,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 648,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 77.516,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 593,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 80.641,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 536,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 82.704,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 498,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 84.75,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 460,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 86.829,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 422,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 88.86,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 384,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 90.922,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 346,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 93.0,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 307,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 95.047,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 269,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 97.125,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 231,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 99.188,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 194,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 101.266,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 156,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 104.313,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 99,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 106.5,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 59,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 109.454,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 5,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    },
+    {
+      "seconds": 111.5,
+      "groups": {
+        "delivery-processing-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        },
+        "delivery-analytics-group": {
+          "lag": 0,
+          "ends": {
+            "orders-events": 1014,
+            "gps-events": 1000
+          }
+        }
+      }
+    }
+  ],
+  "resource_sample_count": 52,
+  "resources": [
+    {
+      "phase": "before",
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.35%",
+          "MemUsage": "48.04MiB / 7.096GiB",
+          "MemPerc": "0.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "11.30%",
+          "MemUsage": "383.7MiB / 7.096GiB",
+          "MemPerc": "5.28%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "3.59%",
+          "MemUsage": "364.5MiB / 7.096GiB",
+          "MemPerc": "5.02%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.30%",
+          "MemUsage": "572.2MiB / 7.096GiB",
+          "MemPerc": "7.87%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "5.21%",
+          "MemUsage": "75.22MiB / 7.096GiB",
+          "MemPerc": "1.04%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "3.24%",
+          "MemUsage": "29.79MiB / 7.096GiB",
+          "MemPerc": "0.41%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.52%",
+          "MemUsage": "39.45MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.07%",
+          "MemUsage": "27.55MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 0.032,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "39.69%",
+          "MemUsage": "50.93MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "47.38%",
+          "MemUsage": "395.1MiB / 7.096GiB",
+          "MemPerc": "5.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "73.97%",
+          "MemUsage": "374.7MiB / 7.096GiB",
+          "MemPerc": "5.16%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "191.49%",
+          "MemUsage": "626.6MiB / 7.096GiB",
+          "MemPerc": "8.62%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "17.20%",
+          "MemUsage": "77.3MiB / 7.096GiB",
+          "MemPerc": "1.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.36%",
+          "MemUsage": "31.92MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.34%",
+          "MemUsage": "38.5MiB / 7.096GiB",
+          "MemPerc": "0.53%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.07%",
+          "MemUsage": "26.62MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 2.563,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "5.48%",
+          "MemUsage": "51.85MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "19.07%",
+          "MemUsage": "390MiB / 7.096GiB",
+          "MemPerc": "5.37%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.62%",
+          "MemUsage": "366.8MiB / 7.096GiB",
+          "MemPerc": "5.05%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "3.65%",
+          "MemUsage": "627.1MiB / 7.096GiB",
+          "MemPerc": "8.63%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.85%",
+          "MemUsage": "77.8MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "9.77%",
+          "MemUsage": "31.07MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.46%",
+          "MemUsage": "39MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.99%",
+          "MemUsage": "27.13MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 4.61,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.99%",
+          "MemUsage": "51.11MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "26.14%",
+          "MemUsage": "399MiB / 7.096GiB",
+          "MemPerc": "5.49%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "10.83%",
+          "MemUsage": "367.6MiB / 7.096GiB",
+          "MemPerc": "5.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.49%",
+          "MemUsage": "626.6MiB / 7.096GiB",
+          "MemPerc": "8.62%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "17.19%",
+          "MemUsage": "77.91MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.04%",
+          "MemUsage": "31.27MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "9.50%",
+          "MemUsage": "40.21MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.02%",
+          "MemUsage": "26.64MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 6.657,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.16%",
+          "MemUsage": "50.83MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "12.44%",
+          "MemUsage": "391.9MiB / 7.096GiB",
+          "MemPerc": "5.39%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "200.61%",
+          "MemUsage": "452.9MiB / 7.096GiB",
+          "MemPerc": "6.23%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "16.34%",
+          "MemUsage": "627.7MiB / 7.096GiB",
+          "MemPerc": "8.64%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "14.78%",
+          "MemUsage": "77.69MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.87%",
+          "MemUsage": "31.11MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.25%",
+          "MemUsage": "39.11MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "4.88%",
+          "MemUsage": "27.4MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 8.704,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.11%",
+          "MemUsage": "51.07MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "10.76%",
+          "MemUsage": "380.1MiB / 7.096GiB",
+          "MemPerc": "5.23%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.59%",
+          "MemUsage": "367.8MiB / 7.096GiB",
+          "MemPerc": "5.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.54%",
+          "MemUsage": "628MiB / 7.096GiB",
+          "MemPerc": "8.64%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.84%",
+          "MemUsage": "77.73MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.98%",
+          "MemUsage": "30.81MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.40%",
+          "MemUsage": "39.33MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.10%",
+          "MemUsage": "26.89MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 10.766,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.59%",
+          "MemUsage": "50.78MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "29.56%",
+          "MemUsage": "396.8MiB / 7.096GiB",
+          "MemPerc": "5.46%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.28%",
+          "MemUsage": "369.6MiB / 7.096GiB",
+          "MemPerc": "5.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.73%",
+          "MemUsage": "628.4MiB / 7.096GiB",
+          "MemPerc": "8.65%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "15.51%",
+          "MemUsage": "77.66MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.27%",
+          "MemUsage": "31.25MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.48%",
+          "MemUsage": "39.61MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.05%",
+          "MemUsage": "26.4MiB / 7.096GiB",
+          "MemPerc": "0.36%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 12.813,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.33%",
+          "MemUsage": "51.24MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "67.51%",
+          "MemUsage": "459.2MiB / 7.096GiB",
+          "MemPerc": "6.32%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.08%",
+          "MemUsage": "368.6MiB / 7.096GiB",
+          "MemPerc": "5.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.70%",
+          "MemUsage": "628.1MiB / 7.096GiB",
+          "MemPerc": "8.64%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.60%",
+          "MemUsage": "77.84MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.78%",
+          "MemUsage": "30.98MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.30%",
+          "MemUsage": "39.79MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.02%",
+          "MemUsage": "27.4MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 14.875,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.46%",
+          "MemUsage": "50.94MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "16.22%",
+          "MemUsage": "419.8MiB / 7.096GiB",
+          "MemPerc": "5.78%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.57%",
+          "MemUsage": "368.6MiB / 7.096GiB",
+          "MemPerc": "5.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.34%",
+          "MemUsage": "628.9MiB / 7.096GiB",
+          "MemPerc": "8.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "16.62%",
+          "MemUsage": "77.82MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.52%",
+          "MemUsage": "30.61MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "9.75%",
+          "MemUsage": "40.16MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.94%",
+          "MemUsage": "26.66MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 16.922,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.97%",
+          "MemUsage": "51.94MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "10.54%",
+          "MemUsage": "381.8MiB / 7.096GiB",
+          "MemPerc": "5.25%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.71%",
+          "MemUsage": "368.8MiB / 7.096GiB",
+          "MemPerc": "5.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "8.66%",
+          "MemUsage": "629.3MiB / 7.096GiB",
+          "MemPerc": "8.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "15.04%",
+          "MemUsage": "77.24MiB / 7.096GiB",
+          "MemPerc": "1.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.29%",
+          "MemUsage": "31.8MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.25%",
+          "MemUsage": "39.32MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "5.17%",
+          "MemUsage": "27.15MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 19.0,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.09%",
+          "MemUsage": "51.06MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "13.58%",
+          "MemUsage": "387.3MiB / 7.096GiB",
+          "MemPerc": "5.33%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "178.57%",
+          "MemUsage": "453MiB / 7.096GiB",
+          "MemPerc": "6.23%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.67%",
+          "MemUsage": "629.5MiB / 7.096GiB",
+          "MemPerc": "8.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "14.30%",
+          "MemUsage": "78.83MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.54%",
+          "MemUsage": "30.72MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "7.53%",
+          "MemUsage": "40.07MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.01%",
+          "MemUsage": "26.89MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 21.047,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.83%",
+          "MemUsage": "50.79MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "27.85%",
+          "MemUsage": "395.9MiB / 7.096GiB",
+          "MemPerc": "5.45%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.73%",
+          "MemUsage": "369.9MiB / 7.096GiB",
+          "MemPerc": "5.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.86%",
+          "MemUsage": "629.4MiB / 7.096GiB",
+          "MemPerc": "8.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "15.41%",
+          "MemUsage": "81.88MiB / 7.096GiB",
+          "MemPerc": "1.13%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.43%",
+          "MemUsage": "31.27MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.50%",
+          "MemUsage": "39.5MiB / 7.096GiB",
+          "MemPerc": "0.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "3.77%",
+          "MemUsage": "28.14MiB / 7.096GiB",
+          "MemPerc": "0.39%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 23.11,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.22%",
+          "MemUsage": "50.95MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "9.98%",
+          "MemUsage": "386.3MiB / 7.096GiB",
+          "MemPerc": "5.32%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.63%",
+          "MemUsage": "369.8MiB / 7.096GiB",
+          "MemPerc": "5.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.53%",
+          "MemUsage": "629.6MiB / 7.096GiB",
+          "MemPerc": "8.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "4.94%",
+          "MemUsage": "77.7MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.10%",
+          "MemUsage": "31.72MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.51%",
+          "MemUsage": "39.96MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.25%",
+          "MemUsage": "27.14MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 25.157,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.56%",
+          "MemUsage": "50.83MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "15.91%",
+          "MemUsage": "388MiB / 7.096GiB",
+          "MemPerc": "5.34%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.95%",
+          "MemUsage": "372.8MiB / 7.096GiB",
+          "MemPerc": "5.13%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "4.27%",
+          "MemUsage": "630.6MiB / 7.096GiB",
+          "MemPerc": "8.68%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "7.28%",
+          "MemUsage": "78.07MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.80%",
+          "MemUsage": "31.65MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.70%",
+          "MemUsage": "40.64MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.33%",
+          "MemUsage": "26.67MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 27.219,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.47%",
+          "MemUsage": "51.05MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "10.08%",
+          "MemUsage": "383.9MiB / 7.096GiB",
+          "MemPerc": "5.28%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "46.93%",
+          "MemUsage": "369.3MiB / 7.096GiB",
+          "MemPerc": "5.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.00%",
+          "MemUsage": "631MiB / 7.096GiB",
+          "MemPerc": "8.68%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.43%",
+          "MemUsage": "78.19MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.68%",
+          "MemUsage": "30.99MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.54%",
+          "MemUsage": "40.12MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.17%",
+          "MemUsage": "27.23MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 30.313,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.47%",
+          "MemUsage": "51.12MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "6.70%",
+          "MemUsage": "395.3MiB / 7.096GiB",
+          "MemPerc": "5.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "119.85%",
+          "MemUsage": "454.4MiB / 7.096GiB",
+          "MemPerc": "6.25%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.49%",
+          "MemUsage": "631.8MiB / 7.096GiB",
+          "MemPerc": "8.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "13.69%",
+          "MemUsage": "77.71MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.56%",
+          "MemUsage": "31.44MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.17%",
+          "MemUsage": "40.48MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "3.79%",
+          "MemUsage": "27.75MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 33.375,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.01%",
+          "MemUsage": "50.85MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "6.73%",
+          "MemUsage": "382.7MiB / 7.096GiB",
+          "MemPerc": "5.27%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "5.55%",
+          "MemUsage": "368.9MiB / 7.096GiB",
+          "MemPerc": "5.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.41%",
+          "MemUsage": "649.8MiB / 7.096GiB",
+          "MemPerc": "8.94%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "5.96%",
+          "MemUsage": "77.8MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.32%",
+          "MemUsage": "31.39MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.47%",
+          "MemUsage": "40.03MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.18%",
+          "MemUsage": "27.02MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 35.438,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.56%",
+          "MemUsage": "51.02MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "21.07%",
+          "MemUsage": "400.8MiB / 7.096GiB",
+          "MemPerc": "5.52%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.57%",
+          "MemUsage": "370.3MiB / 7.096GiB",
+          "MemPerc": "5.10%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.16%",
+          "MemUsage": "649.1MiB / 7.096GiB",
+          "MemPerc": "8.93%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "6.69%",
+          "MemUsage": "78.05MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.64%",
+          "MemUsage": "30.98MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.57%",
+          "MemUsage": "40.47MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.20%",
+          "MemUsage": "26.78MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 37.469,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.18%",
+          "MemUsage": "51.12MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "8.09%",
+          "MemUsage": "397.7MiB / 7.096GiB",
+          "MemPerc": "5.47%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.39%",
+          "MemUsage": "369.8MiB / 7.096GiB",
+          "MemPerc": "5.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "6.91%",
+          "MemUsage": "650.4MiB / 7.096GiB",
+          "MemPerc": "8.95%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "12.19%",
+          "MemUsage": "77.83MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.96%",
+          "MemUsage": "31.89MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.47%",
+          "MemUsage": "40.07MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.23%",
+          "MemUsage": "26.78MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 40.563,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.27%",
+          "MemUsage": "51.27MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "8.85%",
+          "MemUsage": "398.3MiB / 7.096GiB",
+          "MemPerc": "5.48%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.11%",
+          "MemUsage": "373.4MiB / 7.096GiB",
+          "MemPerc": "5.14%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.29%",
+          "MemUsage": "650.3MiB / 7.096GiB",
+          "MemPerc": "8.95%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.58%",
+          "MemUsage": "78.71MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.94%",
+          "MemUsage": "31.25MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.20%",
+          "MemUsage": "40.72MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.99%",
+          "MemUsage": "27.27MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 42.625,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.73%",
+          "MemUsage": "51.25MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "24.24%",
+          "MemUsage": "400.7MiB / 7.096GiB",
+          "MemPerc": "5.51%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "208.08%",
+          "MemUsage": "427.6MiB / 7.096GiB",
+          "MemPerc": "5.88%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.30%",
+          "MemUsage": "650.7MiB / 7.096GiB",
+          "MemPerc": "8.95%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "10.70%",
+          "MemUsage": "78.04MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.68%",
+          "MemUsage": "31.53MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.44%",
+          "MemUsage": "40.41MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.90%",
+          "MemUsage": "27.76MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 44.672,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.01%",
+          "MemUsage": "50.83MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "16.93%",
+          "MemUsage": "396.6MiB / 7.096GiB",
+          "MemPerc": "5.46%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.93%",
+          "MemUsage": "372.8MiB / 7.096GiB",
+          "MemPerc": "5.13%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.06%",
+          "MemUsage": "650.8MiB / 7.096GiB",
+          "MemPerc": "8.96%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "19.19%",
+          "MemUsage": "78.37MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.78%",
+          "MemUsage": "31.08MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "13.43%",
+          "MemUsage": "40.63MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.19%",
+          "MemUsage": "27.27MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 46.719,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.20%",
+          "MemUsage": "51.57MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "12.00%",
+          "MemUsage": "388.7MiB / 7.096GiB",
+          "MemPerc": "5.35%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.12%",
+          "MemUsage": "375.3MiB / 7.096GiB",
+          "MemPerc": "5.16%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "7.06%",
+          "MemUsage": "651.3MiB / 7.096GiB",
+          "MemPerc": "8.96%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "19.30%",
+          "MemUsage": "78.27MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.71%",
+          "MemUsage": "30.98MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.41%",
+          "MemUsage": "40MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "4.94%",
+          "MemUsage": "27.8MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 48.766,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.29%",
+          "MemUsage": "51.08MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "11.44%",
+          "MemUsage": "400.2MiB / 7.096GiB",
+          "MemPerc": "5.51%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "5.84%",
+          "MemUsage": "376.2MiB / 7.096GiB",
+          "MemPerc": "5.18%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.20%",
+          "MemUsage": "651.6MiB / 7.096GiB",
+          "MemPerc": "8.97%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "10.58%",
+          "MemUsage": "78.45MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.94%",
+          "MemUsage": "31.42MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.55%",
+          "MemUsage": "40.25MiB / 7.096GiB",
+          "MemPerc": "0.55%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.07%",
+          "MemUsage": "27.07MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 50.829,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.82%",
+          "MemUsage": "50.64MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "71.39%",
+          "MemUsage": "481.9MiB / 7.096GiB",
+          "MemPerc": "6.63%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "4.80%",
+          "MemUsage": "378.6MiB / 7.096GiB",
+          "MemPerc": "5.21%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.36%",
+          "MemUsage": "652.3MiB / 7.096GiB",
+          "MemPerc": "8.98%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.84%",
+          "MemUsage": "78.5MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.29%",
+          "MemUsage": "31.26MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.44%",
+          "MemUsage": "41.25MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.94%",
+          "MemUsage": "27.31MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 52.875,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.08%",
+          "MemUsage": "50.32MiB / 7.096GiB",
+          "MemPerc": "0.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "31.77%",
+          "MemUsage": "451.1MiB / 7.096GiB",
+          "MemPerc": "6.21%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.06%",
+          "MemUsage": "378.9MiB / 7.096GiB",
+          "MemPerc": "5.21%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.55%",
+          "MemUsage": "652MiB / 7.096GiB",
+          "MemPerc": "8.97%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "10.65%",
+          "MemUsage": "78.02MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.99%",
+          "MemUsage": "30.88MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.51%",
+          "MemUsage": "41.22MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.04%",
+          "MemUsage": "27.34MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 54.938,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.04%",
+          "MemUsage": "51.11MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "19.33%",
+          "MemUsage": "399.5MiB / 7.096GiB",
+          "MemPerc": "5.50%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "228.22%",
+          "MemUsage": "445.5MiB / 7.096GiB",
+          "MemPerc": "6.13%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.28%",
+          "MemUsage": "652.5MiB / 7.096GiB",
+          "MemPerc": "8.98%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.21%",
+          "MemUsage": "78.55MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.96%",
+          "MemUsage": "31.24MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "11.03%",
+          "MemUsage": "40.92MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.95%",
+          "MemUsage": "27.11MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 58.0,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.60%",
+          "MemUsage": "51.01MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "41.66%",
+          "MemUsage": "406.7MiB / 7.096GiB",
+          "MemPerc": "5.60%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "9.25%",
+          "MemUsage": "384.4MiB / 7.096GiB",
+          "MemPerc": "5.29%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.49%",
+          "MemUsage": "653MiB / 7.096GiB",
+          "MemPerc": "8.99%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.41%",
+          "MemUsage": "78.59MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.03%",
+          "MemUsage": "31.27MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.48%",
+          "MemUsage": "40.57MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.54%",
+          "MemUsage": "27.61MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 60.063,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.31%",
+          "MemUsage": "50.79MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "11.66%",
+          "MemUsage": "408.1MiB / 7.096GiB",
+          "MemPerc": "5.62%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "11.48%",
+          "MemUsage": "388.5MiB / 7.096GiB",
+          "MemPerc": "5.35%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.49%",
+          "MemUsage": "653.5MiB / 7.096GiB",
+          "MemPerc": "8.99%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.15%",
+          "MemUsage": "79.03MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.79%",
+          "MemUsage": "31MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.50%",
+          "MemUsage": "41.38MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.10%",
+          "MemUsage": "26.64MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 62.11,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.57%",
+          "MemUsage": "50.84MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "14.15%",
+          "MemUsage": "406.4MiB / 7.096GiB",
+          "MemPerc": "5.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "5.89%",
+          "MemUsage": "390.3MiB / 7.096GiB",
+          "MemPerc": "5.37%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.53%",
+          "MemUsage": "653.7MiB / 7.096GiB",
+          "MemPerc": "9.00%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "15.35%",
+          "MemUsage": "77.96MiB / 7.096GiB",
+          "MemPerc": "1.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.63%",
+          "MemUsage": "30.66MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.57%",
+          "MemUsage": "41.53MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.07%",
+          "MemUsage": "27.64MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 64.157,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.41%",
+          "MemUsage": "50.56MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "15.65%",
+          "MemUsage": "406.2MiB / 7.096GiB",
+          "MemPerc": "5.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "23.61%",
+          "MemUsage": "397.5MiB / 7.096GiB",
+          "MemPerc": "5.47%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.95%",
+          "MemUsage": "654.4MiB / 7.096GiB",
+          "MemPerc": "9.01%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "17.64%",
+          "MemUsage": "78.34MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.05%",
+          "MemUsage": "30.67MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "10.79%",
+          "MemUsage": "41.6MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.12%",
+          "MemUsage": "27.16MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 66.204,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.18%",
+          "MemUsage": "51.59MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "20.45%",
+          "MemUsage": "404.3MiB / 7.096GiB",
+          "MemPerc": "5.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "61.39%",
+          "MemUsage": "413.7MiB / 7.096GiB",
+          "MemPerc": "5.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "21.04%",
+          "MemUsage": "659.4MiB / 7.096GiB",
+          "MemPerc": "9.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "18.10%",
+          "MemUsage": "78.58MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.54%",
+          "MemUsage": "30.25MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.46%",
+          "MemUsage": "40.9MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "5.52%",
+          "MemUsage": "27.91MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 68.297,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.96%",
+          "MemUsage": "51.04MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "29.83%",
+          "MemUsage": "398.4MiB / 7.096GiB",
+          "MemPerc": "5.48%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "66.96%",
+          "MemUsage": "391.5MiB / 7.096GiB",
+          "MemPerc": "5.39%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.42%",
+          "MemUsage": "650.9MiB / 7.096GiB",
+          "MemPerc": "8.96%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "10.90%",
+          "MemUsage": "78.64MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.76%",
+          "MemUsage": "31.45MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.22%",
+          "MemUsage": "40.93MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.09%",
+          "MemUsage": "27.41MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 70.344,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.39%",
+          "MemUsage": "51.32MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "12.00%",
+          "MemUsage": "397.8MiB / 7.096GiB",
+          "MemPerc": "5.47%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "5.60%",
+          "MemUsage": "394MiB / 7.096GiB",
+          "MemPerc": "5.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.36%",
+          "MemUsage": "651.4MiB / 7.096GiB",
+          "MemPerc": "8.96%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "12.55%",
+          "MemUsage": "78.91MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.64%",
+          "MemUsage": "31.74MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.42%",
+          "MemUsage": "41.34MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.96%",
+          "MemUsage": "26.91MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 72.391,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.33%",
+          "MemUsage": "51.36MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "10.45%",
+          "MemUsage": "393.3MiB / 7.096GiB",
+          "MemPerc": "5.41%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.71%",
+          "MemUsage": "394.1MiB / 7.096GiB",
+          "MemPerc": "5.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.49%",
+          "MemUsage": "652MiB / 7.096GiB",
+          "MemPerc": "8.97%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "14.34%",
+          "MemUsage": "78.82MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.09%",
+          "MemUsage": "31.22MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.53%",
+          "MemUsage": "41.1MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.03%",
+          "MemUsage": "27.68MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 74.454,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.75%",
+          "MemUsage": "51.17MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "12.50%",
+          "MemUsage": "406.1MiB / 7.096GiB",
+          "MemPerc": "5.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "16.73%",
+          "MemUsage": "399.9MiB / 7.096GiB",
+          "MemPerc": "5.50%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "5.82%",
+          "MemUsage": "652MiB / 7.096GiB",
+          "MemPerc": "8.97%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "8.81%",
+          "MemUsage": "79.21MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.22%",
+          "MemUsage": "31.24MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "13.94%",
+          "MemUsage": "41.71MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.36%",
+          "MemUsage": "27.41MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 77.516,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.74%",
+          "MemUsage": "51.7MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "33.34%",
+          "MemUsage": "396.3MiB / 7.096GiB",
+          "MemPerc": "5.45%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "63.21%",
+          "MemUsage": "402.1MiB / 7.096GiB",
+          "MemPerc": "5.53%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.88%",
+          "MemUsage": "652.6MiB / 7.096GiB",
+          "MemPerc": "8.98%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "20.18%",
+          "MemUsage": "78.66MiB / 7.096GiB",
+          "MemPerc": "1.08%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.98%",
+          "MemUsage": "30.9MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.62%",
+          "MemUsage": "40.99MiB / 7.096GiB",
+          "MemPerc": "0.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.21%",
+          "MemUsage": "27.43MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 80.641,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.75%",
+          "MemUsage": "50.84MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "6.95%",
+          "MemUsage": "398.6MiB / 7.096GiB",
+          "MemPerc": "5.48%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "80.52%",
+          "MemUsage": "415.1MiB / 7.096GiB",
+          "MemPerc": "5.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.29%",
+          "MemUsage": "653MiB / 7.096GiB",
+          "MemPerc": "8.99%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "12.84%",
+          "MemUsage": "78.85MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.66%",
+          "MemUsage": "31.52MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.39%",
+          "MemUsage": "41.78MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.91%",
+          "MemUsage": "27.65MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 82.704,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.79%",
+          "MemUsage": "51.08MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "11.07%",
+          "MemUsage": "408.9MiB / 7.096GiB",
+          "MemPerc": "5.63%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "12.92%",
+          "MemUsage": "404MiB / 7.096GiB",
+          "MemPerc": "5.56%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.81%",
+          "MemUsage": "653.6MiB / 7.096GiB",
+          "MemPerc": "8.99%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.97%",
+          "MemUsage": "78.94MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.48%",
+          "MemUsage": "31.42MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.56%",
+          "MemUsage": "41.76MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.12%",
+          "MemUsage": "27.9MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 84.75,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.12%",
+          "MemUsage": "50.63MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "25.61%",
+          "MemUsage": "424.9MiB / 7.096GiB",
+          "MemPerc": "5.85%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.04%",
+          "MemUsage": "410.7MiB / 7.096GiB",
+          "MemPerc": "5.65%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.98%",
+          "MemUsage": "654.5MiB / 7.096GiB",
+          "MemPerc": "9.01%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "19.86%",
+          "MemUsage": "79.07MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "10.65%",
+          "MemUsage": "30.46MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "10.82%",
+          "MemUsage": "41.93MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.98%",
+          "MemUsage": "27.15MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 86.829,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.09%",
+          "MemUsage": "51.1MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "8.90%",
+          "MemUsage": "417MiB / 7.096GiB",
+          "MemPerc": "5.74%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.24%",
+          "MemUsage": "412.1MiB / 7.096GiB",
+          "MemPerc": "5.67%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "3.65%",
+          "MemUsage": "654.7MiB / 7.096GiB",
+          "MemPerc": "9.01%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "21.82%",
+          "MemUsage": "79.49MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.19%",
+          "MemUsage": "31.41MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.36%",
+          "MemUsage": "41.62MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "5.14%",
+          "MemUsage": "27.86MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 88.86,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.37%",
+          "MemUsage": "51.06MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "86.93%",
+          "MemUsage": "492.4MiB / 7.096GiB",
+          "MemPerc": "6.78%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "7.29%",
+          "MemUsage": "409.5MiB / 7.096GiB",
+          "MemPerc": "5.63%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.40%",
+          "MemUsage": "654.9MiB / 7.096GiB",
+          "MemPerc": "9.01%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "11.87%",
+          "MemUsage": "78.89MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.07%",
+          "MemUsage": "31.62MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.26%",
+          "MemUsage": "41.63MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.03%",
+          "MemUsage": "27.13MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 90.922,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.44%",
+          "MemUsage": "50.36MiB / 7.096GiB",
+          "MemPerc": "0.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "9.43%",
+          "MemUsage": "467MiB / 7.096GiB",
+          "MemPerc": "6.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "66.58%",
+          "MemUsage": "429MiB / 7.096GiB",
+          "MemPerc": "5.90%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.22%",
+          "MemUsage": "655.2MiB / 7.096GiB",
+          "MemPerc": "9.02%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "13.18%",
+          "MemUsage": "79.49MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.10%",
+          "MemUsage": "31.73MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "1.41%",
+          "MemUsage": "41.88MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.98%",
+          "MemUsage": "26.67MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 93.0,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.14%",
+          "MemUsage": "50.58MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "15.58%",
+          "MemUsage": "431.9MiB / 7.096GiB",
+          "MemPerc": "5.94%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "47.78%",
+          "MemUsage": "410.2MiB / 7.096GiB",
+          "MemPerc": "5.64%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.27%",
+          "MemUsage": "655.8MiB / 7.096GiB",
+          "MemPerc": "9.02%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "9.34%",
+          "MemUsage": "79.34MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.03%",
+          "MemUsage": "31MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.51%",
+          "MemUsage": "41.08MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.07%",
+          "MemUsage": "26.92MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 95.047,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.37%",
+          "MemUsage": "50.78MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "21.36%",
+          "MemUsage": "417.1MiB / 7.096GiB",
+          "MemPerc": "5.74%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "5.73%",
+          "MemUsage": "413MiB / 7.096GiB",
+          "MemPerc": "5.68%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.25%",
+          "MemUsage": "656.2MiB / 7.096GiB",
+          "MemPerc": "9.03%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "14.38%",
+          "MemUsage": "79.32MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.87%",
+          "MemUsage": "30.81MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "5.38%",
+          "MemUsage": "42.08MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.60%",
+          "MemUsage": "26.92MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 97.125,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "4.09%",
+          "MemUsage": "51.36MiB / 7.096GiB",
+          "MemPerc": "0.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "9.52%",
+          "MemUsage": "411.5MiB / 7.096GiB",
+          "MemPerc": "5.66%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.12%",
+          "MemUsage": "413.5MiB / 7.096GiB",
+          "MemPerc": "5.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "3.70%",
+          "MemUsage": "657.8MiB / 7.096GiB",
+          "MemPerc": "9.05%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "13.21%",
+          "MemUsage": "79.56MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "14.12%",
+          "MemUsage": "31.01MiB / 7.096GiB",
+          "MemPerc": "0.43%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.72%",
+          "MemUsage": "41.61MiB / 7.096GiB",
+          "MemPerc": "0.57%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.28%",
+          "MemUsage": "28.13MiB / 7.096GiB",
+          "MemPerc": "0.39%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 99.188,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.66%",
+          "MemUsage": "50.32MiB / 7.096GiB",
+          "MemPerc": "0.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "19.50%",
+          "MemUsage": "415MiB / 7.096GiB",
+          "MemPerc": "5.71%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "8.18%",
+          "MemUsage": "418MiB / 7.096GiB",
+          "MemPerc": "5.75%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.85%",
+          "MemUsage": "656.6MiB / 7.096GiB",
+          "MemPerc": "9.04%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "14.26%",
+          "MemUsage": "79.18MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "12.19%",
+          "MemUsage": "31.74MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "11.60%",
+          "MemUsage": "42.89MiB / 7.096GiB",
+          "MemPerc": "0.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.29%",
+          "MemUsage": "27.92MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 101.266,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "2.95%",
+          "MemUsage": "50.29MiB / 7.096GiB",
+          "MemPerc": "0.69%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "9.51%",
+          "MemUsage": "402.9MiB / 7.096GiB",
+          "MemPerc": "5.54%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "6.70%",
+          "MemUsage": "419.2MiB / 7.096GiB",
+          "MemPerc": "5.77%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.33%",
+          "MemUsage": "658MiB / 7.096GiB",
+          "MemPerc": "9.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "12.10%",
+          "MemUsage": "79.72MiB / 7.096GiB",
+          "MemPerc": "1.10%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "13.06%",
+          "MemUsage": "31.67MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.64%",
+          "MemUsage": "42.02MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "4.30%",
+          "MemUsage": "28.18MiB / 7.096GiB",
+          "MemPerc": "0.39%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 104.313,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.11%",
+          "MemUsage": "50.77MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "37.91%",
+          "MemUsage": "426.1MiB / 7.096GiB",
+          "MemPerc": "5.86%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "237.09%",
+          "MemUsage": "485.5MiB / 7.096GiB",
+          "MemPerc": "6.68%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.85%",
+          "MemUsage": "657.9MiB / 7.096GiB",
+          "MemPerc": "9.05%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "25.18%",
+          "MemUsage": "79.62MiB / 7.096GiB",
+          "MemPerc": "1.10%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "13.53%",
+          "MemUsage": "30.79MiB / 7.096GiB",
+          "MemPerc": "0.42%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "13.36%",
+          "MemUsage": "42.89MiB / 7.096GiB",
+          "MemPerc": "0.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "1.21%",
+          "MemUsage": "27.93MiB / 7.096GiB",
+          "MemPerc": "0.38%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 106.5,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.33%",
+          "MemUsage": "52.06MiB / 7.096GiB",
+          "MemPerc": "0.72%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "12.19%",
+          "MemUsage": "423.1MiB / 7.096GiB",
+          "MemPerc": "5.82%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "21.54%",
+          "MemUsage": "433.6MiB / 7.096GiB",
+          "MemPerc": "5.97%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "6.51%",
+          "MemUsage": "658.6MiB / 7.096GiB",
+          "MemPerc": "9.06%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "10.90%",
+          "MemUsage": "79.44MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "11.17%",
+          "MemUsage": "31.65MiB / 7.096GiB",
+          "MemPerc": "0.44%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.52%",
+          "MemUsage": "42.35MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.23%",
+          "MemUsage": "26.96MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "campaign",
+      "seconds": 109.454,
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.62%",
+          "MemUsage": "52.04MiB / 7.096GiB",
+          "MemPerc": "0.72%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "17.16%",
+          "MemUsage": "420.8MiB / 7.096GiB",
+          "MemPerc": "5.79%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "9.85%",
+          "MemUsage": "425.9MiB / 7.096GiB",
+          "MemPerc": "5.86%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "1.73%",
+          "MemUsage": "659.1MiB / 7.096GiB",
+          "MemPerc": "9.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "6.95%",
+          "MemUsage": "79.2MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "3.15%",
+          "MemUsage": "29.27MiB / 7.096GiB",
+          "MemPerc": "0.40%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "11.63%",
+          "MemUsage": "43.18MiB / 7.096GiB",
+          "MemPerc": "0.59%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "0.26%",
+          "MemUsage": "26.7MiB / 7.096GiB",
+          "MemPerc": "0.37%"
+        }
+      ]
+    },
+    {
+      "phase": "after",
+      "containers": [
+        {
+          "Name": "fleet-s701-40e45c42606f-analytics-consumer-1",
+          "CPUPerc": "3.25%",
+          "MemUsage": "50.92MiB / 7.096GiB",
+          "MemPerc": "0.70%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-clickhouse-1",
+          "CPUPerc": "22.90%",
+          "MemUsage": "422.6MiB / 7.096GiB",
+          "MemPerc": "5.82%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-1",
+          "CPUPerc": "3.72%",
+          "MemUsage": "426.8MiB / 7.096GiB",
+          "MemPerc": "5.87%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-kafka-connect-1",
+          "CPUPerc": "2.66%",
+          "MemUsage": "659.2MiB / 7.096GiB",
+          "MemPerc": "9.07%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-postgres-1",
+          "CPUPerc": "3.72%",
+          "MemUsage": "79.41MiB / 7.096GiB",
+          "MemPerc": "1.09%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-processing-consumer-1",
+          "CPUPerc": "3.18%",
+          "MemUsage": "30.05MiB / 7.096GiB",
+          "MemPerc": "0.41%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-analytics-1",
+          "CPUPerc": "0.71%",
+          "MemUsage": "42.34MiB / 7.096GiB",
+          "MemPerc": "0.58%"
+        },
+        {
+          "Name": "fleet-s701-40e45c42606f-scheduled-jobs-core-1",
+          "CPUPerc": "3.61%",
+          "MemUsage": "28.19MiB / 7.096GiB",
+          "MemPerc": "0.39%"
+        }
+      ]
+    }
+  ],
+  "monitoring": {
+    "verified_metric_ids": 94,
+    "lag_final": {
+      "delivery-processing-group": 0,
+      "delivery-analytics-group": 0
+    }
+  }
+}

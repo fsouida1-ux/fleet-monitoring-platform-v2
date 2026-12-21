@@ -7,21 +7,7 @@ la reproductibilité d'un pipeline complet.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Orders[Order Simulator] --> PG[(PostgreSQL + Outbox)]
-  PG --> CDC[Debezium CDC]
-  GPS[GPS Simulator] --> K[Kafka]
-  CDC --> K
-  K --> Ops[Processing Consumer]
-  K --> Ana[Analytics Consumer]
-  Ops --> PGO[(PostgreSQL opérationnel)]
-  Ana --> CH[(ClickHouse Raw)]
-  PGO --> Jobs[Scheduled Jobs]
-  CH --> Jobs
-  Jobs --> Marts[(ClickHouse Marts)]
-  Marts --> BI[Superset]
-```
+![Fleet Monitoring V2 Architecture](docs/assets/fleet-monitoring-architecture.png)
 
 **Stack :** Python 3.11, Kafka 3.8 (KRaft), PostgreSQL 16, Debezium 3,
 ClickHouse 26.8, Superset 6.1, Docker Compose, pytest, GitHub Actions.
@@ -31,6 +17,15 @@ ClickHouse 26.8, Superset 6.1, Docker Compose, pytest, GitHub Actions.
 - Validation, quarantaine, DLQ, suivi des offsets et du WAL.
 - Modèle analytique, modélisation métier, qualité GPS et réconciliation.
 - Deux dashboards Superset, cinq datasets et onze visuels de démonstration.
+
+## Modèle analytique ClickHouse
+
+Le modèle analytique repose sur un schéma en constellation
+composé de trois tables de faits et quatre dimensions.
+Les relations sont logiques et non imposées par des clés étrangères.
+
+![ClickHouse Analytical Data Model](docs/assets/clickhouse-analytical-data-model.png)
+
 
 ## Démonstration locale
 
